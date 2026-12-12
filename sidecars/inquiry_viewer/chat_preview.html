@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airis Lens Decisions · MCP Apps Host Bridge</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #0b0f19; color: #f8fafc; font-family: "Google Sans", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; }
+    #mcp-app-frame { flex: 1; width: 100%; border: 0; background: #0b0f19; }
+  </style>
+</head>
+<body>
+  <select id="session-select" hidden></select>
+  <iframe id="mcp-app-frame" src="/ui/decision-pane.html" allow="clipboard-write; clipboard-read" title="Airis Lens Decisions"></iframe>
+  <script>
+    const frame = document.getElementById("mcp-app-frame");
+    const sessionSelectEl = document.getElementById("session-select");
+    // Single global sidepane: always follow the merged latest state (ignore ?sessionId=).
+    let activeSessionId = "";
+    let followLatest = true;
+    let manualSessionOverride = false;
+    let initialStateUpdatedAt = "";
+    let lastPushedSignature = "";
+    let lastUiVersion = "";
+    let frameReady = false;
+    let lastState = null;
+
+    function withSessionQuery(endpoint) {
+      if (followLatest && !manualSessionOverride) return endpoint;
+      return activeSessionId ? `${endpoint}?sessionId=${encodeURIComponent(activeSessionId)}` : endpoint;
+    }
+
+    function pushStateToWidget(state, force = false) {
+      if (!frameReady || !state || !frame.contentWindow) return;
+      const sig = `${state.sessionId || ""}|${state.updatedAt || ""}|${state.submittedAt || ""}|${state.selectionUpdatedAt || ""}|${Boolean(state.loading)}|${state.loadingReason || ""}|${state.loadingStartedAt || ""}|${state.clearedAt || ""}|${state.switchedAt || ""}|${state.stage?.mode || ""}|${state.publicBaseUrl || ""}|${state.referenceTarget?.id || ""}|${state.lensPreview?.updatedAt || ""}|${Boolean(state.lensPreview?.persisted)}|${state.lensPreview?.dismissedAt || ""}|${Boolean(state.hasLocalLensPreviewSvg)}`;
+      if (!force && sig === lastPushedSignature) return;
+      lastPushedSignature = sig;
+      frame.contentWindow.postMessage(
+        { jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { structuredContent: state, data: state } },
+        "*"
+      );
+    }
+
+    frame.addEventListener("load", () => {
+      frameReady = true;
+      if (lastState) pushStateToWidget(lastState, true);
+    });
+
+    sessionSelectEl.addEventListener("change", () => {
+      const val = sessionSelectEl.value || "";
+      if (!val) {
+        followLatest = true;
+        manualSessionOverride = false;
+        activeSessionId = "";
+      } else {
+        followLatest = false;
+        manualSessionOverride = true;
+        activeSessionId = val;
+      }
+      refreshState();
+    });
+
+    async function refreshSessions(currentSessionId) {
+      try {
+        const res = await fetch("/api/sessions", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+        sessionSelectEl.hidden = true; if (true) return;
+        sessionSelectEl.hidden = false;
+        sessionSelectEl.replaceChildren();
+        const recentOpt = document.createElement("option");
+        recentOpt.value = "";
+        recentOpt.textContent = `Auto-Latest (${sessions.length})`;
+        sessionSelectEl.appendChild(recentOpt);
+        for (const s of sessions) {
+          const opt = document.createElement("option");
+          opt.value = String(s.sessionId || "");
+          const title = s.firstTitle ? String(s.firstTitle).slice(0, 38) : String(s.groupName || s.scopeId || s.sessionId || "");
+          opt.textContent = `${s.isCurrentChat ? "💬 " : ""}${title} (${Number(s.nodeCount || 0)})`;
+          sessionSelectEl.appendChild(opt);
+        }
+        sessionSelectEl.value = (!manualSessionOverride && followLatest) ? "" : (currentSessionId || "");
+
+        // If opened with a ?sessionId=... link and a newer session arrives or the user switches chats, auto-follow the active chat's state
+        const switchedAt = String(data?.activeStateSwitchedAt || "");
+        if (switchedAt && window.__airisLastSwitchedAt && switchedAt !== window.__airisLastSwitchedAt) {
+          window.__airisLastSwitchedAt = switchedAt;
+          manualSessionOverride = false;
+          followLatest = true;
+          activeSessionId = "";
+          lastPushedSignature = "";
+          await refreshState();
+          return;
+        }
+        if (switchedAt && !window.__airisLastSwitchedAt) {
+          window.__airisLastSwitchedAt = switchedAt;
+        }
+        const newest = sessions[0];
+        if (!manualSessionOverride && newest?.sessionId && newest.sessionId !== activeSessionId && initialStateUpdatedAt && newest.updatedAt && newest.updatedAt > initialStateUpdatedAt) {
+          followLatest = true;
+          activeSessionId = newest.sessionId;
+          initialStateUpdatedAt = newest.updatedAt;
+          lastPushedSignature = "";
+          await refreshState();
+        }
+      } catch (_) {}
+    }
+
+    function reportClientPresence(visible) {
+      const payload = JSON.stringify({ visible: Boolean(visible) });
+      try {
+        if (!visible && navigator.sendBeacon) {
+          navigator.sendBeacon("/api/presence", new Blob([payload], { type: "application/json" }));
+          return;
+        }
+      } catch (_) {}
+      fetch("/api/presence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: !visible,
+      }).catch(() => {});
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      reportClientPresence(document.visibilityState === "visible");
+    });
+    window.addEventListener("pagehide", () => {
+      reportClientPresence(false);
+    });
+
+    async function refreshState() {
+      try {
+        const isVisible = document.visibilityState === "visible";
+        const baseEndpoint = withSessionQuery("/api/state");
+        const sep = baseEndpoint.includes("?") ? "&" : "?";
+        const res = await fetch(`${baseEndpoint}${sep}clientVisible=${isVisible ? "1" : "0"}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const state = await res.json();
+        if (state?.sessionId) {
+          if (followLatest && !manualSessionOverride) {
+            activeSessionId = state.sessionId;
+          } else if (!initialStateUpdatedAt && state.updatedAt) {
+            initialStateUpdatedAt = state.updatedAt;
+          }
+        }
+        lastState = state;
+        if (state?.uiVersion) {
+          if (lastUiVersion && state.uiVersion !== lastUiVersion) {
+            lastUiVersion = state.uiVersion;
+            frameReady = false;
+            lastPushedSignature = "";
+            frame.src = `/ui/decision-pane.html?v=${encodeURIComponent(state.uiVersion)}`;
+            refreshSessions(activeSessionId);
+            return;
+          }
+          lastUiVersion = state.uiVersion;
+        }
+        refreshSessions(activeSessionId);
+        pushStateToWidget(state);
+      } catch (_) {}
+    }
+
+    async function postJson(endpoint, body) {
+      try {
+        const res = await fetch(withSessionQuery(endpoint), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          console.warn("[AIRIS Host Bridge]", endpoint, res.status, data?.error || res.statusText);
+          return null;
+        }
+        return data;
+      } catch (err) {
+        console.warn("[AIRIS Host Bridge]", endpoint, err?.message || err);
+        return null;
+      }
+    }
+
+    // Zero-Dependency MCP Apps Host-Bridge: forward widget events -> sidecar server.mjs
+    window.addEventListener("message", async (evt) => {
+      if (evt.source !== frame.contentWindow) return;
+      const msg = evt?.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.jsonrpc === "2.0" && msg.method === "ui/initialize" && msg.id !== undefined) {
+        frame.contentWindow?.postMessage(
+          {
+            jsonrpc: "2.0",
+            id: msg.id,
+            result: {
+              protocolVersion: "2026-01-26",
+              hostInfo: { name: "airis-inquiry-viewer", version: "1.0.0" },
+              hostContext: { theme: "dark" },
+            },
+          },
+          "*"
+        );
+        return;
+      }
+      if (msg.jsonrpc === "2.0" && msg.method === "ui/open-link" && msg.params?.url) {
+        const targetUrl = String(msg.params.url);
+        if (/^https?:\/\//i.test(targetUrl)) {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage(msg, "*");
+            }
+          } catch (_) {}
+          let opened = false;
+          try {
+            const win = window.open(targetUrl, "_blank", "noopener,noreferrer");
+            if (win) opened = true;
+          } catch (_) {}
+          if (!opened) {
+            await postJson("/api/open-link", { url: targetUrl });
+          }
+        }
+        return;
+      }
+      if (msg.jsonrpc === "2.0") return;
+      const sid = msg.sessionId || activeSessionId || undefined;
+      if (msg.type === "airis:selection-change") {
+        await postJson("/api/selection", { sessionId: sid, selectedNodeIds: msg.selectedNodeIds || [] });
+      } else if (msg.type === "airis:feedback-change" && msg.nodeId && msg.entry) {
+        await postJson("/api/feedback", { sessionId: sid, nodeId: msg.nodeId, ...msg.entry });
+      } else if (msg.type === "airis:share-request" || msg.type === "airis:discuss-request") {
+        await postJson("/api/share-request", {
+          sessionId: sid,
+          nodeId: msg.nodeId || "",
+          action: msg.type === "airis:discuss-request" ? "discuss_with_agent" : "share_link",
+          selectedNodeIds: msg.selectedNodeIds || [],
+          prompt: msg.prompt || "",
+          shareUrl: msg.shareUrl || lastState?.shareUrl || "",
+        });
+      } else if (msg.type === "airis:calibration-questions-request") {
+        await postJson("/api/calibration", {
+          sessionId: sid,
+          competences: msg.competences || [],
+          count: msg.count || 3,
+        });
+        await refreshState();
+      } else if (msg.type === "airis:align-agent") {
+        await postJson("/api/align-agent", {
+          sessionId: sid,
+          alignPct: msg.alignPct,
+          alignmentWeightPct: msg.alignmentWeightPct,
+          calibrationCount: msg.calibrationCount,
+          diffs: msg.diffs || [],
+          prompt: msg.prompt || "",
+        });
+        await refreshState();
+      } else if (msg.type === "airis:optin-reveal" && msg.nodeId) {
+        await postJson("/api/optin-reveal", {
+          sessionId: sid,
+          nodeId: msg.nodeId,
+          confirmRevealToPeers: msg.confirmRevealToPeers === true,
+          choiceLabel: msg.choiceLabel || "",
+          value: msg.value,
+          comment: msg.comment || "",
+        });
+        await refreshState();
+      } else if (msg.type === "airis:lens-preview-action") {
+        await postJson("/api/lens-preview/action", {
+          action: msg.action,
+          lensId: msg.lensId || "",
+          lensName: msg.lensName || "",
+          targetScopeId: msg.targetScopeId || "",
+        });
+        await refreshState();
+      } else if (msg.type === "airis:stage-change" && msg.mode) {
+        await postJson("/api/stage", { mode: msg.mode });
+        await refreshState();
+      } else if (msg.type === "airis:reference-target-change") {
+        await postJson("/api/reference-target", {
+          id: msg.referenceTarget?.id || null,
+          name: msg.referenceTarget?.name || "",
+          role: msg.referenceTarget?.role || "",
+          source: msg.referenceTarget?.source || "catalog",
+        });
+        await refreshState();
+      } else if (msg.type === "airis:decision-submit") {
+        await postJson("/api/submit");
+        await refreshState();
+      }
+    });
+
+    refreshState();
+    setInterval(refreshState, 2000);
+  </script>
+</body>
+</html>

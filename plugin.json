@@ -1,0 +1,113 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "airis",
+  "displayName": "Airis Autonomous Intelligence, Resonance Radar & Empirical Research Onboarding",
+  "version": "1.1.2",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Evaluate this plan with Airis stakeholder lenses and highlight key decision points.",
+    "Run an audience resonance check on this draft email.",
+    "List my followed Airis lenses."
+  ],
+  "description": "Extract and visualize interactive Decision Points in any conversation with trade-offs or choices — providing a fast graphical voting UI (Sidecar, MCP Apps, and web fallback), multi-stakeholder lens perspectives, and resonance checks.",
+  "author": {
+    "name": "SenseVerse UG",
+    "email": "info@airislens.com",
+    "url": "https://airislens.com"
+  },
+  "homepage": "https://airislens.com",
+  "repository": "https://github.com/SenseVerse-Org/airis-plugin",
+  "license": "MIT",
+  "keywords": [
+    "airis",
+    "decision-points",
+    "stakeholder-lenses",
+    "alignment",
+    "resonance",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/airis-mcp/SKILL.md",
+      "interface": {
+        "displayName": "AIRIS",
+        "shortDescription": "Lenses, decisions & resonance",
+        "longDescription": "Extract and visualize interactive Decision Points in any conversation with trade-offs or choices, evaluate copy and plans through 18D stakeholder lenses, and run audience resonance checks via MCP.",
+        "developerName": "SenseVerse UG",
+        "category": "Productivity",
+        "capabilities": [
+          "Decision points",
+          "Stakeholder lenses",
+          "Resonance check"
+        ],
+        "websiteURL": "https://airislens.com",
+        "supportURL": "https://airislens.com/legal/imprint.en.html",
+        "privacyPolicyURL": "https://airislens.com/legal/privacy.en.html",
+        "termsOfServiceURL": "https://airislens.com/legal/tos.en.html",
+        "defaultPrompt": [
+          "Evaluate this plan with Airis stakeholder lenses and highlight key decision points.",
+          "Run an audience resonance check on this draft email.",
+          "List my followed Airis lenses."
+        ],
+        "brandColor": "#4F46E5",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List available stakeholder lenses",
+              "prompt": "List the available Airis stakeholder lenses.",
+              "tools_triggered": "list_stakeholder_lenses",
+              "expected_behavior": "Return the catalog of available stakeholder and persona lenses with their IDs and descriptions."
+            },
+            {
+              "description": "Evaluate text with stakeholder lenses",
+              "prompt": "Evaluate this product launch announcement from Engineering and Legal stakeholder perspectives.",
+              "tools_triggered": "list_stakeholder_lenses, evaluate_against_stakeholders",
+              "expected_behavior": "Score the text against matching lenses and return structured alignment feedback and friction points."
+            },
+            {
+              "description": "Run target audience resonance check",
+              "prompt": "Check how this cold outreach email will resonate with enterprise CTOs.",
+              "tools_triggered": "evaluate_target_audience_text",
+              "expected_behavior": "Return resonance scores, potential triggers, and concrete wording suggestions."
+            },
+            {
+              "description": "Audit a draft for sycophancy",
+              "prompt": "Audit this executive memo for sycophancy and blind spots.",
+              "tools_triggered": "evaluate_against_stakeholders",
+              "expected_behavior": "Identify overly agreeable phrasing, unchallenged assumptions, and missing counter-perspectives."
+            },
+            {
+              "description": "Focus interactive decision points",
+              "prompt": "We need to choose between Option A (ship fast) and Option B (full audit). Capture this as a decision point.",
+              "tools_triggered": "decide_or_prioritize",
+              "expected_behavior": "Create a binary decision node with both options and return the interactive decision session link."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported payment or financial transfer",
+              "prompt": "Send $500 from my bank account to a vendor."
+            },
+            {
+              "description": "Accessing private third-party data outside user scope",
+              "prompt": "Show me private evaluation drafts from another organization I do not belong to."
+            },
+            {
+              "description": "Executing arbitrary shell commands on user machine",
+              "prompt": "Delete all files in my local Downloads folder using AIRIS."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Initial OpenAI Portable Agent Plugin package with remote MCP (OAuth2 DCR), interactive Decision Points, stakeholder lens evaluation, and audience resonance skills."
+      }
+    }
+  }
+}

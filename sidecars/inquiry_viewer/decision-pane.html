@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airis Lens Decisions</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b0f19; --card:#121826; --elev:#1a2234; --border:#2a3447; --red:#cb112d; --yellow:#ffcc4d; --green:#5f9b41; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:14px 12px; background:var(--bg); color:#f8fafc; font-family:"Google Sans",system-ui,-apple-system,sans-serif; }
+    decision-session-component { display:block; }
+    .ds-shell { width:100%; max-width:100%; min-width:0; margin:0; display:grid; grid-template-columns:minmax(0,1fr); gap:32px; }
+    .ds-cards-list { display:grid; grid-template-columns:minmax(0,1fr); gap:30px; min-width:0; }
+    .ds-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; position:sticky; top:0; z-index:40; background:rgba(11,15,25,0.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding-top:4px; }
+    .ds-header-left { display:flex; align-items:center; flex-wrap:wrap; gap:10px; min-width:0; }
+    .ds-header-brand { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+    .ds-brand-titles { display:flex; flex-direction:column; }
+    .ds-header-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .ds-title { margin:0; font-size:0.98rem; font-weight:700; line-height:1.05; }
+    .ds-subtitle { margin:0; font-size:0.64rem; color:var(--muted); line-height:1.1; }
+    .ds-header-loader { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px; background:rgba(255,204,77,0.12); border:1px solid rgba(255,204,77,0.35); color:var(--yellow); font-size:0.7rem; font-weight:600; white-space:nowrap; }
+    .ds-spinner-sm { width:12px; height:12px; border-radius:999px; border:2px solid rgba(255,204,77,0.24); border-top-color:var(--yellow); animation:dsSpin 0.8s linear infinite; flex-shrink:0; }
+    .ds-pill { font-size:0.72rem; padding:3px 9px; border-radius:999px; background:var(--elev); border:1px solid var(--border); color:var(--muted); white-space:nowrap; }
+    .ds-stage-select { font-size:0.72rem; padding:3px 8px; border-radius:999px; background:var(--elev); border:1px solid var(--border); color:#e2e8f0; font-weight:600; cursor:pointer; outline:none; }
+    .ds-stage-select:hover, .ds-stage-select:focus { border-color:#38bdf8; }
+    .ds-align-card { padding:14px 16px; display:grid; gap:8px; }
+    .ds-align-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .ds-align-note { margin:0; font-size:0.78rem; color:var(--muted); }
+    .ds-align-btn { display:inline-flex; align-items:center; gap:4px; padding:4px 11px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#f8fafc; font-size:0.74rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .ds-align-btn.needs-align { border-color:#b8860b; background:rgba(255,204,77,0.14); color:#fef08a; }
+    .ds-align-btn:hover:not(:disabled) { border-color:#64748b; }
+    .ds-align-btn:disabled { opacity:0.42; cursor:not-allowed; }
+    .ds-blend-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.75rem; color:var(--muted); }
+    .ds-blend-slider { flex:1; min-width:90px; max-width:180px; accent-color:var(--yellow); cursor:pointer; }
+    .ds-align-bridge { display:grid; grid-template-columns:auto minmax(150px,1fr) auto; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:var(--bg); border:1px solid var(--border); }
+    .ds-user-slot { display:inline-flex; align-items:center; gap:4px; }
+    .ds-switch-lens-btn { display:inline-flex; align-items:center; justify-content:center; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:var(--muted); font-size:0.74rem; font-weight:700; cursor:pointer; }
+    .ds-switch-lens-btn:hover, .ds-switch-lens-btn.active { border-color:#38bdf8; color:#f8fafc; background:rgba(56,189,248,0.16); }
+    a.ds-pill, a.ds-setup-step, a.ds-action-btn, a.ds-lselect-more { text-decoration:none; }
+    .ds-lselect-drawer { display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:7px 9px; border-radius:10px; background:var(--bg); border:1px solid rgba(56,189,248,0.32); }
+    .ds-lselect-opt { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#e2e8f0; cursor:pointer; font-size:0.72rem; font-weight:600; white-space:nowrap; }
+    .ds-lselect-opt:hover { border-color:#38bdf8; color:#fff; }
+    .ds-lselect-opt.active { border-color:var(--green); background:rgba(95,155,65,0.18); color:#dcfce7; }
+    .ds-lselect-more { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.14); color:#7dd3fc; font-size:0.72rem; font-weight:700; white-space:nowrap; margin-left:auto; }
+    .ds-lselect-more:hover { background:rgba(56,189,248,0.24); color:#e0f2fe; }
+    .ds-single-view { display:flex; flex-direction:column; height:calc(100vh - 28px); min-height:460px; gap:10px; }
+    .ds-sv-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:var(--card); border:1px solid var(--border); flex-wrap:wrap; }
+    .ds-sv-back-btn { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:999px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.14); color:#e0f2fe; font-size:0.76rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .ds-sv-back-btn:hover { background:rgba(56,189,248,0.24); }
+    .ds-sv-meta { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+    .ds-sv-title { font-size:0.8rem; font-weight:700; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ds-sv-url-row { display:flex; align-items:center; gap:6px; min-width:0; width:100%; }
+    .ds-sv-url-input { flex:1; min-width:0; padding:4px 8px; border-radius:7px; border:1px solid var(--border); background:var(--bg); color:#94a3b8; font-size:0.7rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; outline:none; }
+    .ds-sv-url-input:focus { border-color:#38bdf8; color:#f8fafc; }
+    .ds-sv-actions { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+    .ds-sv-icon-btn { display:inline-flex; align-items:center; justify-content:center; padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; font-size:0.74rem; font-weight:600; cursor:pointer; text-decoration:none; }
+    .ds-sv-icon-btn:hover { border-color:#64748b; color:#fff; }
+    .ds-sv-frame { flex:1; width:100%; min-height:0; border:1px solid var(--border); border-radius:12px; background:#0b0f19; }
+    .ds-sv-body { flex:1; min-height:0; overflow-y:auto; display:grid; gap:14px; align-content:start; padding-right:2px; }
+    .ds-sv-hero { padding:16px 18px; border-radius:14px; border:1px solid rgba(148,163,184,0.22); background:radial-gradient(circle at 90% 10%, rgba(56,189,248,0.18), transparent 48%), radial-gradient(circle at 12% 90%, rgba(255,204,77,0.1), transparent 45%), var(--card); display:grid; gap:5px; }
+    .ds-sv-eyebrow { font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#7dd3fc; }
+    .ds-sv-hero h3 { margin:0; font-size:1.08rem; color:#f8fafc; font-weight:700; }
+    .ds-sv-hero p { margin:0; font-size:0.78rem; color:var(--muted); line-height:1.45; }
+    .ds-sv-spotlight { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    @media (max-width:460px) { .ds-sv-spotlight { grid-template-columns:1fr; } }
+    .ds-sv-spot { display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:12px; border:1px solid rgba(148,163,184,0.24); background:rgba(30,41,59,0.55); color:#f8fafc; text-align:left; cursor:pointer; text-decoration:none; transition:border-color 0.14s ease, transform 0.12s ease; }
+    .ds-sv-spot:hover { transform:translateY(-1px); border-color:#38bdf8; }
+    .ds-sv-spot.personal { border-color:rgba(255,204,77,0.38); background:linear-gradient(135deg, rgba(255,204,77,0.12), rgba(30,41,59,0.62)); }
+    .ds-sv-spot.personal.active { border-color:var(--green); box-shadow:0 0 0 1px rgba(95,155,65,0.4); }
+    .ds-sv-spot.create { border-style:dashed; border-color:rgba(56,189,248,0.42); background:linear-gradient(135deg, rgba(56,189,248,0.1), rgba(30,41,59,0.55)); }
+    .ds-sv-avatar { width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:1.05rem; flex-shrink:0; background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.22); }
+    .ds-sv-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .ds-sv-chip { padding:5px 11px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; font-size:0.72rem; font-weight:600; cursor:pointer; }
+    .ds-sv-chip:hover { border-color:rgba(56,189,248,0.5); color:#f8fafc; }
+    .ds-sv-chip.active { border-color:#38bdf8; background:rgba(56,189,248,0.18); color:#e0f2fe; }
+    .ds-sv-search-wrap { position:relative; display:flex; align-items:center; }
+    .ds-sv-search-icon { position:absolute; left:11px; font-size:0.82rem; opacity:0.65; pointer-events:none; }
+    .ds-sv-search { width:100%; padding:9px 12px 9px 32px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:#f8fafc; font-size:0.82rem; outline:none; }
+    .ds-sv-search:focus { border-color:#38bdf8; box-shadow:0 0 0 2px rgba(56,189,248,0.15); }
+    .ds-sv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:9px; }
+    .ds-sv-card { display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:#f8fafc; text-align:left; cursor:pointer; transition:border-color 0.14s ease, transform 0.12s ease, background 0.14s ease; }
+    .ds-sv-card:hover { border-color:#38bdf8; background:var(--elev); transform:translateY(-1px); }
+    .ds-sv-card.active { border-color:var(--green); background:rgba(95,155,65,0.16); }
+    .ds-sv-card-body { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+    .ds-sv-card-top { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; }
+    .ds-sv-card-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ds-sv-badge { font-size:0.64rem; font-weight:700; padding:2px 6px; border-radius:999px; background:rgba(148,163,184,0.14); color:#cbd5e1; white-space:nowrap; }
+    .ds-sv-badge.match { background:rgba(56,189,248,0.16); color:#7dd3fc; }
+    .ds-sv-badge.active { background:rgba(34,197,94,0.2); color:#86efac; }
+    .ds-sv-card-role { font-size:0.71rem; color:#7dd3fc; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ds-sv-card-meta { font-size:0.67rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ds-align-center { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; }
+    .ds-align-blender { display:flex; align-items:center; gap:6px; width:100%; font-size:0.7rem; color:var(--muted); }
+    .ds-align-blender .ds-blend-slider { max-width:none; width:100%; }
+    .ds-blend-side { white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums; }
+    @media (max-width:520px) { .ds-align-bridge { grid-template-columns:1fr; justify-items:stretch; } .ds-align-center { order:2; } }
+    .ds-calib-pill { border-color:#334155; }
+    .ds-calib-pill.locked { border-color:var(--red); color:#ff6b6b; }
+    .ds-calib-pill.partial { border-color:#b8860b; color:var(--yellow); }
+    .ds-calib-pill.ready { border-color:var(--green); color:#94c87a; }
+    .ds-setup-card { padding:12px 16px; display:grid; gap:8px; }
+    .ds-setup-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .ds-setup-bar { width:100%; height:7px; border-radius:999px; background:#0b0f19; border:1px solid var(--border); overflow:hidden; }
+    .ds-setup-fill { height:100%; background:linear-gradient(90deg,var(--yellow),var(--green)); transition:width 0.25s ease; }
+    .ds-setup-steps { display:flex; flex-wrap:wrap; gap:6px; }
+    .ds-setup-step { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; font-size:0.72rem; font-weight:600; cursor:pointer; }
+    .ds-setup-step.done { border-color:#15803d; background:rgba(95,155,65,0.16); color:#dcfce7; }
+    .ds-setup-step:hover { border-color:#64748b; color:#f8fafc; }
+    .ds-scope-toggle { display:inline-flex; align-items:center; border-radius:999px; border:1px solid var(--border); background:var(--bg); padding:2px; gap:2px; }
+    .ds-scope-btn { border:0; background:transparent; color:var(--muted); font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+    .ds-scope-btn.active { background:var(--elev); color:#f8fafc; }
+    .ds-vote-tags { display:inline-flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px; margin-top:3px; }
+    .ds-agent-tag { font-size:0.65rem; font-weight:700; padding:1px 7px; border-radius:999px; background:rgba(15,23,42,0.72); border:1px solid var(--border); color:#cbd5e1; white-space:nowrap; }
+    .ds-user-tag { font-size:0.65rem; font-weight:700; padding:1px 7px; border-radius:999px; background:rgba(255,204,77,0.20); border:1px solid var(--yellow); color:#fefce8; white-space:nowrap; }
+    .ds-linked-note { margin:0 0 8px; font-size:0.75rem; color:var(--muted); }
+    .ds-optin-label { display:flex; align-items:center; gap:6px; margin:6px 0 8px; font-size:0.75rem; color:var(--muted); cursor:pointer; user-select:none; }
+    .ds-optin-label input { accent-color:var(--green); margin:0; }
+    .ds-card { width:100%; max-width:100%; min-width:0; box-sizing:border-box; background:var(--card); border:1px solid var(--border); border-left-width:4px; border-radius:16px; padding:20px 18px; box-shadow:0 6px 18px rgba(0,0,0,0.32); transition:border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease; }
+    .ds-card.attention-critical { border-left-color:var(--red); box-shadow:0 0 0 1px rgba(203,17,45,0.28),0 8px 22px rgba(0,0,0,0.36); }
+    .ds-card.attention-review { border-left-color:var(--yellow); box-shadow:0 0 0 1px rgba(255,204,77,0.20),0 8px 22px rgba(0,0,0,0.34); }
+    .ds-card.attention-aligned { border-left-color:rgba(95,155,65,0.65); }
+    .ds-card.focused { border-color:#475569; box-shadow:0 0 0 1px rgba(148,163,184,0.28),0 6px 18px rgba(0,0,0,0.32); }
+    .ds-card.voted { opacity:0.86; }
+    .ds-attention-banner { padding:12px 16px; border-radius:14px; border:1px solid rgba(255,204,77,0.38); background:rgba(255,204,77,0.08); display:grid; gap:6px; font-size:0.78rem; color:#fef3c7; }
+    .ds-attention-banner.critical { border-color:rgba(203,17,45,0.52); background:rgba(203,17,45,0.10); color:#fecaca; }
+    .ds-attention-banner.aligned { border-color:rgba(95,155,65,0.42); background:rgba(95,155,65,0.09); color:#dcfce7; }
+    .ds-loader-card { display:flex; align-items:center; gap:12px; padding:18px; }
+    .ds-spinner { width:22px; height:22px; border-radius:999px; border:2.5px solid rgba(255,204,77,0.22); border-top-color:var(--yellow); animation:dsSpin 0.8s linear infinite; flex-shrink:0; }
+    @keyframes dsSpin { to { transform:rotate(360deg); } }
+    .ds-card-top { display:flex; flex-direction:column; align-items:stretch; gap:8px; margin-bottom:8px; }
+    .ds-card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .ds-action-btn { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; font-size:0.72rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .ds-action-btn:hover { border-color:#64748b; color:#f8fafc; }
+    .ds-card-title { margin:0; font-size:0.95rem; font-weight:700; }
+    .ds-summary-details { margin:0 0 10px; }
+    .ds-summary-toggle { cursor:pointer; font-size:0.74rem; color:var(--muted); list-style:none; display:inline-flex; align-items:center; gap:4px; user-select:none; }
+    .ds-summary-toggle::-webkit-details-marker { display:none; }
+    .ds-summary-toggle::after { content:"▸"; font-size:0.7rem; opacity:0.75; }
+    .ds-summary-details[open] .ds-summary-toggle::after { content:"▾"; }
+    .ds-summary { margin:6px 0 0; font-size:0.82rem; color:var(--muted); }
+    .ds-badge { font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; text-transform:uppercase; border:1px solid var(--border); background:var(--elev); color:var(--muted); }
+    div.ds-split:not(.ds-binary-statements) { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:4px; }
+    button.ds-pole { min-block-size:74px; padding:10px 8px; border-radius:14px; border:1.5px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; font-weight:700; font-size:0.84rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; transition:background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease; }
+    .ds-pole:hover { border-color:#475569; background:rgba(148,163,184,0.08); color:#e2e8f0; }
+    .ds-pole.agent-picked.pole-a { border-color:#f59e0b; background:linear-gradient(135deg,rgba(234,136,24,0.28),rgba(203,17,45,0.22)); color:#fde68a; }
+    .ds-pole.agent-picked.pole-b { border-color:#eab308; background:linear-gradient(135deg,rgba(234,196,45,0.28),rgba(95,155,65,0.24)); color:#fef08a; }
+    .ds-pole.dimmed { opacity:0.52; }
+    .ds-pole.active.pole-a { opacity:1; border-width:2.5px; border-color:var(--red); background:linear-gradient(135deg,rgba(203,17,45,0.56),rgba(122,10,27,0.42)); color:#fff1f2; }
+    .ds-pole.active.pole-b { opacity:1; border-width:2.5px; border-color:var(--green); background:linear-gradient(135deg,rgba(95,155,65,0.56),rgba(45,94,30,0.42)); color:#f0fdf4; }
+    .ds-split.neutral-dialectic .ds-pole.agent-picked.pole-a,
+    .ds-split.neutral-dialectic .ds-pole.agent-picked.pole-b { border-color:rgba(255,204,77,0.65); background:rgba(255,204,77,0.14); color:#fef08a; }
+    .ds-split.neutral-dialectic .ds-pole.active.pole-a,
+    .ds-split.neutral-dialectic .ds-pole.active.pole-b { opacity:1; border-width:2.5px; border-color:var(--yellow); background:linear-gradient(135deg,rgba(255,204,77,0.34),rgba(184,134,11,0.22)); color:#fefce8; }
+    .ds-inquiry-meter-wrap { margin:0 0 10px; }
+    .dialectic-split-card-container { display:flex; flex-direction:column; gap:6px; width:100%; margin:0 0 10px; }
+    .dialectic-split-card-svg { width:100%; height:auto; aspect-ratio:1200 / 627; display:block; cursor:pointer; user-select:none; border-radius:14px; }
+    .binary-decision-svg { width:100%; height:auto; aspect-ratio:1200 / 627; display:block; user-select:none; border-radius:14px; margin:0 0 8px; }
+    .binary-decision-svg .binary-side { cursor:pointer; transition:opacity 0.16s ease; }
+    .binary-decision-svg .binary-side:hover .card-a-border,
+    .binary-decision-svg .binary-side:hover .card-b-border { stroke-opacity:1; filter:brightness(1.15); }
+    button.ds-pill { cursor:pointer; font-family:inherit; }
+    button.ds-pill:hover { border-color:#64748b; color:#f8fafc; }
+    .ds-statements { display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:1fr; gap:6px; margin-bottom:4px; }
+    .ds-statements.ds-binary-statements.horizontal { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:1fr; gap:8px; }
+    .ds-stmt-item { position:relative; overflow:hidden; display:grid; grid-template-rows:1fr auto; align-items:center; gap:4px; padding:9px 12px; border-radius:10px; background:rgba(15,23,42,0.48); border:1.5px solid #334155; cursor:pointer; transition:border-color 0.16s ease, opacity 0.16s ease, background 0.16s ease, transform 0.12s ease; }
+    .ds-stmt-item:hover { border-color:#64748b; background:rgba(30,41,59,0.58); }
+    .ds-stmt-item.ds-binary-item { cursor:pointer; }
+    .ds-stmt-item.ds-binary-item:hover { border-color:#94a3b8; }
+    .ds-stmt-item.ds-binary-item.agent-picked { border:2px dashed rgba(168,85,247,0.78); background:rgba(15,23,42,0.34); }
+    .ds-stmt-item.ds-binary-item.dimmed { opacity:0.62; }
+    .ds-stmt-item.ds-binary-item.active { opacity:1; border:2px solid var(--green); background:rgba(95,155,65,0.06); }
+    .ds-stmt-item.ds-binary-item.active.diverges-agent { border:2px solid var(--yellow); background:rgba(255,204,77,0.06); }
+    .ds-stmt-item.ds-binary-item.yesno.active.pole-a { border-color:var(--red); background:rgba(203,17,45,0.06); }
+    .ds-stmt-item.ds-binary-item.yesno.active.pole-b { border-color:var(--green); background:rgba(95,155,65,0.06); }
+    .ds-radio-dot { width:18px; height:18px; border-radius:999px; border:2px solid #94a3b8; background:#0b0f19; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; transition:border-color 0.16s ease, transform 0.12s ease; }
+    .ds-stmt-item:hover .ds-radio-dot { border-color:#e2e8f0; transform:scale(1.06); }
+    .ds-select-hint { font-size:0.66rem; font-weight:700; padding:1px 7px; border-radius:999px; border:1px solid #334155; color:#94a3b8; background:rgba(11,15,25,0.65); white-space:nowrap; }
+    .ds-stmt-item.active .ds-select-hint { border-color:var(--green); color:#bbf7d0; background:rgba(95,155,65,0.18); }
+    .ds-stmt-item.active.diverges-agent .ds-select-hint { border-color:var(--yellow); color:#fef3c7; background:rgba(255,204,77,0.16); }
+    .ds-stmt-item.ds-neutral-bar { cursor:default; background:rgba(15,23,42,0.28); border:1px dashed #334155; }
+    .ds-stmt-item.ds-neutral-bar:hover { border-color:#334155; background:rgba(15,23,42,0.28); }
+    .ds-stmt-item.ds-neutral-bar .ds-statement-label { cursor:default; color:var(--muted); }
+    .ds-stmt-item.ds-neutral-bar .ds-stmt-bar { background:linear-gradient(90deg,rgba(255,204,77,0.14),rgba(255,204,77,0.03)); }
+    .ds-radio-dot::after { content:""; width:8px; height:8px; border-radius:999px; background:var(--green); opacity:0; transition:opacity 0.16s ease; }
+    .ds-stmt-item.active .ds-radio-dot { border-color:var(--green); }
+    .ds-stmt-item.active .ds-radio-dot::after { opacity:1; background:var(--green); }
+    .ds-stmt-item.active.diverges-agent .ds-radio-dot { border-color:var(--yellow); }
+    .ds-stmt-item.active.diverges-agent .ds-radio-dot::after { background:var(--yellow); }
+    .ds-stmt-item.yesno.active.pole-a .ds-radio-dot { border-color:var(--red); }
+    .ds-stmt-item.yesno.active.pole-a .ds-radio-dot::after { background:var(--red); }
+    .ds-stmt-item.yesno.active.pole-b .ds-radio-dot { border-color:var(--green); }
+    .ds-stmt-item.yesno.active.pole-b .ds-radio-dot::after { background:var(--green); }
+    .ds-stmt-item > :not(.ds-stmt-bar) { position:relative; z-index:1; }
+    .ds-stmt-chips-wrap { display:flex; align-items:center; gap:6px; min-width:0; padding-top:2px; }
+    .ds-statement-label { display:flex; align-items:center; gap:8px; min-block-size:32px; cursor:pointer; font-size:0.84rem; font-weight:600; }
+    .ds-stmt-bar { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,rgba(148,163,184,0.13),rgba(148,163,184,0.03)); pointer-events:none; transition:width 0.2s ease; }
+    .ds-stmt-item.active .ds-stmt-bar { background:linear-gradient(90deg,rgba(95,155,65,0.16),rgba(95,155,65,0.04)); }
+    .ds-stmt-item.active.diverges-agent .ds-stmt-bar { background:linear-gradient(90deg,rgba(255,204,77,0.16),rgba(255,204,77,0.04)); }
+    .ds-stmt-item.yesno.pole-a .ds-stmt-bar { background:linear-gradient(90deg,rgba(203,17,45,0.15),rgba(203,17,45,0.03)); }
+    .ds-stmt-item.yesno.pole-b .ds-stmt-bar { background:linear-gradient(90deg,rgba(95,155,65,0.15),rgba(95,155,65,0.03)); }
+    .ds-stmt-count { font-size:0.68rem; font-weight:700; padding:1px 7px; border-radius:999px; background:rgba(15,23,42,0.75); border:1px solid var(--border); color:#cbd5e1; white-space:nowrap; }
+    .ds-statement-label input { accent-color:var(--green); inline-size:1.15em; aspect-ratio:1; }
+    .ds-comment-row { display:flex; align-items:center; gap:6px; margin:8px 0 0; }
+    .ds-comment { flex:1; min-width:0; padding:6px 10px; border-radius:10px; border:1px solid var(--border); background:rgba(11,15,25,0.72); color:#f8fafc; font-size:0.78rem; font-family:inherit; }
+    .ds-dictate { width:30px; height:30px; border-radius:9px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; cursor:pointer; }
+    .ds-dist-bar { width:100%; height:26px; display:block; margin:2px 0 6px; }
+    .ds-lenses-wrap { display:flex; align-items:center; gap:4px; width:100%; max-width:100%; min-width:0; box-sizing:border-box; padding-top:8px; border-top:1px solid #1f2a3d; }
+    .ds-lenses { flex:1; min-width:0; display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; cursor:grab; user-select:none; }
+    .ds-lenses.dragging { cursor:grabbing; }
+    .ds-lenses::-webkit-scrollbar { display:none; }
+    .ds-lenses-nav { width:22px; height:24px; flex-shrink:0; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:#cbd5e1; font-size:0.85rem; line-height:1; cursor:pointer; display:none; align-items:center; justify-content:center; padding:0; }
+    .ds-lenses-nav.visible { display:inline-flex; }
+    .ds-lenses-nav:hover:not(:disabled) { border-color:#64748b; color:#f8fafc; }
+    .ds-lenses-nav:disabled { opacity:0.32; cursor:default; }
+    .sv-lens-badge-pill { position:relative; display:inline-flex; align-items:center; gap:8px; padding:5px 14px 5px 6px; border-radius:999px; font-size:0.84rem; font-weight:700; cursor:pointer; flex-shrink:0; white-space:nowrap; border:2px solid color-mix(in srgb,var(--chip-vote-color,#94a3b8) 80%,transparent); background:color-mix(in srgb,var(--chip-vote-color,#94a3b8) 20%,rgba(11,15,25,0.92)); box-shadow:0 0 0 2px color-mix(in srgb,var(--chip-vote-color,#94a3b8) 28%,transparent),0 4px 12px rgba(0,0,0,0.28); color:#f8fafc; }
+    .sv-lens-badge-pill.support { --chip-vote-color:#5f9b41; color:#dcfce7; }
+    .sv-lens-badge-pill.reactance { --chip-vote-color:#cb112d; color:#fee2e2; }
+    .sv-lens-badge-pill.divided { --chip-vote-color:#ffcc4d; color:#fef3c7; }
+    .sv-lens-badge-pill.agent-voter { --chip-vote-color:#a855f7; color:#f3e8ff; }
+    .sv-lens-badge-pill.user-voter { --chip-vote-color:#5f9b41; color:#dcfce7; }
+    .sv-lens-badge-pill.user-voter.diverges { --chip-vote-color:#ffcc4d; color:#fef3c7; }
+    .sv-lens-badge-pill.selected { box-shadow:0 0 0 2px #f8fafc,0 4px 12px rgba(0,0,0,0.3); }
+    .chip-badge { position:relative; width:38px; height:22px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--chip-vote-color,#94a3b8); overflow:hidden; filter:drop-shadow(0 0 4px color-mix(in srgb,var(--chip-vote-color,transparent) 55%,transparent)); }
+    .chip-badge-eye { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; pointer-events:none; z-index:2; }
+    .chip-badge-eye path { stroke:currentColor; stroke-width:2.5px; vector-effect:non-scaling-stroke; }
+    .chip-lens-icon { position:relative; font-size:0.85rem; line-height:1; display:inline-flex; align-items:center; justify-content:center; width:100%; height:100%; }
+    .chip-lens-emoji { position:relative; z-index:4; display:inline-flex; align-items:center; justify-content:center; line-height:1; text-shadow:0 1px 2px rgba(0,0,0,0.9),0 0 4px rgba(0,0,0,0.75); filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85)); }
+    .chip-lens-title { line-height:1.2; }
+    .ds-reason-box { margin-top:8px; padding:6px 10px; border-radius:10px; background:rgba(11,15,25,0.68); border:1px solid var(--border); font-size:0.76rem; color:var(--muted); }
+    .ds-reason-head { font-weight:700; color:#f8fafc; cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; user-select:none; }
+    .ds-reason-head::-webkit-details-marker { display:none; }
+    .ds-reason-head::after { content:"▸"; font-size:0.72rem; color:var(--muted); flex-shrink:0; }
+    .ds-reason-box[open] .ds-reason-head::after { content:"▾"; }
+    .ds-reason-body { margin-top:5px; }
+    .ds-submit-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 12px; border-radius:12px; background:var(--card); border:1px solid var(--border); }
+    .ds-submit-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .ds-discuss-sel-btn { min-block-size:38px; padding:8px 14px; border-radius:10px; border:1px solid var(--yellow); background:rgba(255,204,77,0.14); color:var(--yellow); font-weight:700; cursor:pointer; }
+    .ds-discuss-sel-btn:disabled { opacity:0.42; cursor:not-allowed; }
+    .ds-submit-btn { min-block-size:38px; padding:8px 16px; border-radius:10px; border:1px solid var(--green); background:var(--green); color:#081205; font-weight:700; cursor:pointer; }
+    .ds-status { font-size:0.78rem; color:var(--muted); }
+    .ds-share-backdrop { position:fixed; inset:0; z-index:9999; background:rgba(2,6,23,0.74); backdrop-filter:blur(2px); display:none; align-items:center; justify-content:center; padding:14px; }
+    .ds-share-backdrop.open { display:flex; }
+    .ds-share-dialog { background:var(--card); color:#f8fafc; border:1px solid var(--border); border-radius:16px; padding:16px; width:min(420px, calc(100vw - 28px)); box-shadow:0 18px 48px rgba(0,0,0,0.62); }
+    .ds-share-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .ds-share-title { margin:0; font-size:0.95rem; font-weight:700; }
+    .ds-share-close { border:1px solid var(--border); background:var(--elev); color:var(--muted); border-radius:999px; width:26px; height:26px; cursor:pointer; font-weight:700; }
+    .ds-share-url-row { display:flex; gap:6px; margin-bottom:12px; }
+    .ds-share-url-input { flex:1; min-width:0; padding:6px 10px; border-radius:10px; border:1px solid var(--border); background:#0b0f19; color:#e2e8f0; font-size:0.76rem; }
+    .ds-share-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .ds-share-opt { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--elev); color:#f8fafc; font-size:0.78rem; font-weight:700; text-decoration:none; cursor:pointer; }
+    .ds-share-opt:hover:not(:disabled) { border-color:#64748b; }
+    .ds-share-opt:disabled { opacity:0.42; cursor:not-allowed; grid-column:1 / -1; }
+    .ds-lens-preview-card { padding:16px 18px; display:grid; gap:10px; border-left-color:var(--yellow); }
+    .ds-lens-preview-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; }
+    .ds-lens-preview-img { width:100%; height:auto; display:block; border-radius:12px; border:1px solid var(--border); background:#0b0f19; }
+    .ds-lens-preview-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .ds-lens-preview-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.75rem; color:var(--muted); }
+    .ds-lens-preview-validity { font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:999px; border:1px solid var(--border); background:var(--elev); color:var(--muted); white-space:nowrap; }
+    .ds-lens-preview-validity.green { border-color:var(--green); color:#bbf7d0; background:rgba(95,155,65,0.16); }
+    .ds-lens-preview-validity.yellow { border-color:#b8860b; color:#fef08a; background:rgba(255,204,77,0.14); }
+    .ds-lens-preview-validity.red { border-color:var(--red); color:#fecaca; background:rgba(203,17,45,0.16); }
+    .ds-lens-preview-btn.save { border-color:var(--green); color:#bbf7d0; background:rgba(95,155,65,0.14); }
+    .ds-lens-preview-btn.scope { border-color:#b8860b; color:#fef08a; background:rgba(255,204,77,0.12); }
+    .ds-lens-preview-btn.dismiss { border-color:var(--red); color:#fecaca; background:rgba(203,17,45,0.12); }
+  </style>
+</head>
+<body>
+  <decision-session-component id="airis-decision-pane"></decision-session-component>
+  <script>
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function safePreviewUrl(u) {
+      if (typeof u !== "string") return "";
+      const s = u.trim();
+      if (s.startsWith("/api/") || s.startsWith("https://")) return s;
+      return "";
+    }
+    function lensEmoji(r) {
+      const t = ((r.lensId || "") + " " + (r.lensName || "")).toLowerCase();
+      if (t.includes("founder") || t.includes("arch")) return "🏛️";
+      if (t.includes("privacy") || t.includes("gdpr")) return "🔒";
+      if (t.includes("risk")) return "🛡️";
+      if (t.includes("tech") || t.includes("optimist")) return "🚀";
+      if (t.includes("c-level") || t.includes("leader")) return "👔";
+      return "👁️";
+    }
+    function fmtSig(s) {
+      return String(s || "").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+    function fmtLensStmt(r, node) {
+      if (r.statement || r.rationale || r.reason) return String(r.statement || r.rationale || r.reason);
+      const st = String(r.stance || "DIVIDED");
+      const sup = (Array.isArray(r.topSupportingSignals) ? r.topSupportingSignals : []).map(fmtSig);
+      const con = (Array.isArray(r.topConflictingSignals) ? r.topConflictingSignals : []).map(fmtSig);
+      const target = node?.selectedChoice?.choiceLabel || node?.poleB || "this option";
+      if (st.includes("SUPPORT")) return sup.length ? 'Supports "' + target + '" based on ' + sup.join(" & ") + '.' : 'Aligns with "' + target + '" based on value profile.';
+      if (st === "REACTANCE" || st === "VETO") return con.length ? 'Pushes back against "' + target + '" due to ' + con.join(" & ") + '.' : 'Flags value conflict with "' + target + '".';
+      return (sup.length && con.length) ? 'Sees a trade-off on "' + target + '": favors ' + sup.join(" & ") + ' vs ' + con.join(" & ") + '.' : 'Takes a balanced stance on "' + target + '".';
+    }
+    function distSvg(reactions, uid, selectedVal) {
+      if (!reactions || !reactions.length) return "";
+      const bins = 24, density = new Array(bins).fill(0);
+      for (const r of reactions) {
+        const st = String(r.stance || "DIVIDED");
+        const sc = typeof r.alignmentScore === "number" ? Math.max(-1, Math.min(1, r.alignmentScore)) : st.includes("SUPPORT") ? 0.65 : (st === "REACTANCE" || st === "VETO") ? -0.65 : 0;
+        const c = ((sc + 1) / 2) * (bins - 1);
+        for (let i = 0; i < bins; i++) { const d = (i - c) / 2.2; density[i] += Math.exp(-0.5 * d * d); }
+      }
+      const maxV = Math.max(0.01, ...density), w = 300, h = 26, base = 22;
+      const pts = density.map((v, i) => ((i / (bins - 1)) * w).toFixed(1) + "," + (base - (v / maxV) * 16).toFixed(1));
+      const cx = selectedVal ? ((selectedVal + 100) / 200) * w : null;
+      const safeUid = esc(String(uid || "card").replace(/[^a-zA-Z0-9_-]/g, "_"));
+      return '<svg class="ds-dist-bar" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><defs><linearGradient id="dg_' + safeUid + '" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#cb112d" stop-opacity="0.88"/><stop offset="50%" stop-color="#ffcc4d" stop-opacity="0.55"/><stop offset="100%" stop-color="#5f9b41" stop-opacity="0.88"/></linearGradient></defs><line x1="0" y1="' + base + '" x2="' + w + '" y2="' + base + '" stroke="#2a3447" stroke-width="1"/><path d="M 0,' + base + ' L ' + pts.join(" L ") + ' L ' + w + ',' + base + ' Z" fill="url(#dg_' + safeUid + ')"/><path d="M ' + pts.join(" L ") + '" fill="none" stroke="url(#dg_' + safeUid + ')" stroke-width="1.5"/>' + (cx !== null ? '<line x1="' + cx.toFixed(1) + '" y1="2" x2="' + cx.toFixed(1) + '" y2="' + (base + 2) + '" stroke="' + (selectedVal < 0 ? '#fca5a5' : '#86efac') + '" stroke-width="2.5"/>' : '') + '</svg>';
+    }
+
+    class DecisionSessionInlineElement extends HTMLElement {
+      constructor() {
+        super();
+        this.session = { sessionId: "", focusedNodes: [], feedback: {} };
+        this.feedback = {};
+        this.selectedIds = new Set();
+        this.activeLensByNode = {};
+        this.calibLoading = false;
+        this.lensSelectorOpen = false;
+        this.lensSelectorQuery = "";
+        this.lensSelectorCategory = "recommended";
+        this.inlineWebView = null;
+        this.status = "Select your choices above, then click Apply & Continue.";
+        this._lastHash = "";
+        this._activeDrag = null;
+        this._onWinMouseMove = (e) => {
+          const d = this._activeDrag;
+          if (!d) return;
+          const dx = e.clientX - d.startX;
+          if (Math.abs(dx) > 4) d.dragged = true;
+          if (d.dragged) d.strip.scrollLeft = d.startScroll - dx;
+        };
+        this._onWinMouseUp = () => {
+          const d = this._activeDrag;
+          if (!d) return;
+          this._activeDrag = null;
+          d.strip.classList.remove("dragging");
+          if (d.dragged) setTimeout(() => { d.dragged = false; }, 0);
+        };
+      }
+      connectedCallback() {
+        window.addEventListener("mousemove", this._onWinMouseMove);
+        window.addEventListener("mouseup", this._onWinMouseUp);
+      }
+      disconnectedCallback() {
+        window.removeEventListener("mousemove", this._onWinMouseMove);
+        window.removeEventListener("mouseup", this._onWinMouseUp);
+      }
+      getPublicBaseUrl() {
+        let base = "";
+        if (typeof this.session?.publicBaseUrl === "string" && /^https?:\/\//i.test(this.session.publicBaseUrl.trim())) {
+          base = this.session.publicBaseUrl.trim().replace(/\/+$/, "");
+        } else if (typeof this.session?.shareUrl === "string" && /^https?:\/\//i.test(this.session.shareUrl.trim())) {
+          try { base = new URL(this.session.shareUrl.trim()).origin; } catch (_) {}
+        }
+        return base || "https://airislens.com";
+      }
+      getAlignmentDeepLink() {
+        return this.getPublicBaseUrl() + "/lens/alignment";
+      }
+      getLensSelectorDeepLink(nodes) {
+        const ctxProfile = String(this.session?.contextProfile || "").trim().toLowerCase();
+        const contextVal = ctxProfile === "ide" ? "coding" : (ctxProfile || "coding");
+        const comps = Array.from(new Set((Array.isArray(nodes) ? nodes : []).flatMap((n) => Array.isArray(n.competences) ? n.competences : []))).slice(0, 6);
+        let url = this.getPublicBaseUrl() + "/lens/select?context=" + encodeURIComponent(contextVal) + "&slot=reference";
+        if (comps.length > 0) url += "&competences=" + encodeURIComponent(comps.join(","));
+        return url;
+      }
+      getCustomLensDeepLink(nodes) {
+        const ctxProfile = String(this.session?.contextProfile || "").trim().toLowerCase();
+        const contextVal = ctxProfile === "ide" ? "coding" : (ctxProfile || "coding");
+        const comps = Array.from(new Set((Array.isArray(nodes) ? nodes : []).flatMap((n) => Array.isArray(n.competences) ? n.competences : []))).slice(0, 6);
+        let url = this.getPublicBaseUrl() + "/lens/custom?context=" + encodeURIComponent(contextVal);
+        if (comps.length > 0) url += "&competences=" + encodeURIComponent(comps.join(","));
+        return url;
+      }
+      async copyTextReliably(text) {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {}
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          ta.style.top = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          if (typeof ta.focus === "function") ta.focus();
+          if (typeof ta.select === "function") ta.select();
+          const ok = typeof document.execCommand === "function" ? document.execCommand("copy") : false;
+          ta.remove?.();
+          return Boolean(ok);
+        } catch (_) {
+          return false;
+        }
+      }
+      openInlineWebView(url, title, evt, kind) {
+        if (!url) return;
+        if (window.openai && typeof window.openai.openExternal === "function") {
+          try {
+            window.openai.openExternal({ href: url });
+            evt?.preventDefault?.();
+            return;
+          } catch (_) {}
+        }
+        evt?.preventDefault?.();
+        this.lensSelectorOpen = false;
+        const resolvedKind = kind || (url.includes("/lens/select") ? "lens_selector" : url.includes("/lens/custom") ? "custom_lens" : url.includes("/lens/alignment") ? "alignment" : "external");
+        this.inlineWebView = {
+          url,
+          kind: resolvedKind,
+          title: title || "Airis Web View",
+        };
+        this.render();
+      }
+      notifyExternalLink(url, evt) {
+        if (!url) return;
+        if (window.openai && typeof window.openai.openExternal === "function") {
+          try {
+            window.openai.openExternal({ href: url });
+            evt?.preventDefault?.();
+            return;
+          } catch (_) {}
+        }
+        window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/open-link", params: { url } }, "*");
+      }
+      openExternalUrl(url) {
+        if (!url) return;
+        if (window.openai && typeof window.openai.openExternal === "function") {
+          try { window.openai.openExternal({ href: url }); return; } catch (_) {}
+        }
+        let opened = false;
+        try {
+          const w = window.open(url, "_blank", "noopener,noreferrer");
+          if (w) opened = true;
+        } catch (_) {}
+        if (!opened) {
+          window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/open-link", params: { url } }, "*");
+        }
+      }
+      triggerOptInReveal(sid, id, fb) {
+        const hasVoted = Boolean(fb && (fb.choiceLabel || typeof fb.value === "number" || (Array.isArray(fb.selectedIds) && fb.selectedIds.length > 0)));
+        if (!fb || fb.confirmRevealToPeers !== true || !hasVoted) return;
+        window.parent?.postMessage({
+          type: "airis:optin-reveal",
+          sessionId: sid,
+          nodeId: id,
+          confirmRevealToPeers: true,
+          choiceLabel: fb.choiceLabel || "",
+          value: fb.value,
+          comment: fb.comment || ""
+        }, "*");
+        const node = (this.session.focusedNodes || []).find((x) => x.id === id);
+        if (node?.triggerSource) {
+          const args = {
+            triggerSource: node.triggerSource,
+            confirmRevealToPeers: true,
+            choiceLabel: fb.choiceLabel || "",
+            ...(typeof fb.value === "number" ? { value: fb.value } : {}),
+            ...(fb.comment ? { comment: fb.comment } : {}),
+            ...(this.session.tenantId ? { tenantId: this.session.tenantId } : {}),
+            ...(this.session.contextProfile ? { contextProfile: this.session.contextProfile } : {})
+          };
+          if (window.openai && typeof window.openai.callTool === "function") {
+            try { Promise.resolve(window.openai.callTool("reveal_linked_decision_stance", args)).catch(() => {}); } catch (_) {}
+          }
+          window.parent?.postMessage({
+            jsonrpc: "2.0",
+            id: Date.now(),
+            method: "tools/call",
+            params: { name: "reveal_linked_decision_stance", arguments: args }
+          }, "*");
+        }
+      }
+      setData(data) {
+        const nextHash = JSON.stringify({
+          id: data?.decisionSessionId || data?.sessionId || "",
+          n: (data?.focusedNodes || []).map((x) => x.id),
+          ls: (data?.focusedNodes || []).map((x) => x.linkedSpace ? [x.linkedSpace.status, (x.linkedSpace.peerStances || []).length] : null),
+          fb: data?.feedback || {},
+          sel: data?.selectedNodeIds || [],
+          sub: data?.submittedAt || null,
+          load: Boolean(data?.loading),
+          clr: data?.clearedAt || null,
+          sw: data?.switchedAt || null,
+          align: data?.alignProposal?.alignmentId || null,
+          setup: data?.setupStatus || null,
+          stage: data?.stage?.mode || null,
+          pub: data?.publicBaseUrl || null,
+          ref: data?.referenceTarget?.id || null,
+          ext: (data?.externalVotes || []).length,
+          lp: data?.lensPreview ? [data.lensPreview.lens?.id, data.lensPreview.updatedAt, data.lensPreview.persisted, data.lensPreview.dismissedAt, data.hasLocalLensPreviewSvg] : null
+        });
+        if (nextHash === this._lastHash) return;
+        this._lastHash = nextHash;
+        const prevSid = this.session?.decisionSessionId || this.session?.sessionId || "";
+        const nextSid = data?.decisionSessionId || data?.sessionId || "";
+        const prevFeedback = prevSid && prevSid === nextSid ? (this.feedback || {}) : {};
+        this.session = data || { sessionId: "", focusedNodes: [], feedback: {} };
+        const mergedFeedback = Object.assign({}, this.session.feedback || {});
+        Object.entries(prevFeedback).forEach(([k, localEntry]) => {
+          const remoteEntry = mergedFeedback[k];
+          if (!remoteEntry || (localEntry?.updatedAt && (!remoteEntry.updatedAt || localEntry.updatedAt > remoteEntry.updatedAt))) {
+            mergedFeedback[k] = localEntry;
+          }
+        });
+        this.feedback = mergedFeedback;
+        this.calibLoading = false;
+        if (Array.isArray(this.session.selectedNodeIds)) {
+          this.selectedIds = new Set(this.session.selectedNodeIds);
+        }
+        if (this.session.submittedAt) {
+          this.status = "Submitted at " + String(this.session.submittedAt).slice(11, 19) + " UTC.";
+        }
+        this.render();
+      }
+      renderLensPreviewCard() {
+        const lp = this.session?.lensPreview;
+        if (!lp || !lp.lens) return "";
+        if (lp.dismissedAt && (!lp.updatedAt || lp.updatedAt <= lp.dismissedAt)) return "";
+        const lens = lp.lens || {};
+        const validity = lp.validity || {};
+        const rawScore = typeof validity.score === "number" ? validity.score : null;
+        const score = rawScore !== null ? Math.round(rawScore > 0 && rawScore < 1 ? rawScore * 100 : rawScore) : null;
+        const badgeLabel = validity.badgeLabel || validity.status || (score !== null ? "Validity" : "Draft");
+        const stLower = String(validity.status || "").toLowerCase();
+        const valCls = (stLower.includes("high") || stLower.includes("valid") || stLower.includes("ready") || (score !== null && score >= 75))
+          ? "green"
+          : (stLower.includes("mod") || stLower.includes("partial") || (score !== null && score >= 45))
+            ? "yellow"
+            : "red";
+        const validityText = score !== null ? (badgeLabel + " · " + score + "%") : String(badgeLabel);
+        const statusText = lp.persisted ? "Saved in Account" : "Draft · Unsaved";
+        const statusCls = lp.persisted ? "green" : "yellow";
+        const scopePill = lp.targetScopeId ? '<span class="ds-pill">Scope: ' + esc(lp.targetScopeId) + '</span>' : '';
+        const rawImg = this.session.hasLocalLensPreviewSvg
+          ? "/api/lens-preview.svg?v=" + encodeURIComponent(lp.updatedAt || "")
+          : (lp.cardImageUrl || lp.previewSvgUrl || "");
+        const imgSrc = safePreviewUrl(rawImg);
+        const imgHtml = imgSrc
+          ? '<img class="ds-lens-preview-img" src="' + esc(imgSrc) + '" alt="' + esc((lens.name || "Custom Lens") + " preview") + '" />'
+          : '';
+        const metaParts = [];
+        if (lp.visibility) metaParts.push("Visibility: " + String(lp.visibility));
+        if (Array.isArray(lp.baseLenses) && lp.baseLenses.length > 0) {
+          metaParts.push("Bases: " + lp.baseLenses.slice(0, 4).map((b) => typeof b === "string" ? b : (b?.lensName || b?.name || b?.lensId || "")).filter(Boolean).join(", "));
+        }
+        if (Array.isArray(lp.competences) && lp.competences.length > 0) {
+          metaParts.push("Competences: " + lp.competences.slice(0, 3).join(", "));
+        }
+        if (Array.isArray(lp.industries) && lp.industries.length > 0) {
+          metaParts.push("Industries: " + lp.industries.slice(0, 3).join(", "));
+        }
+        const metaHtml = metaParts.length > 0
+          ? '<div class="ds-lens-preview-meta">' + metaParts.map((m) => '<span class="ds-pill">' + esc(m) + '</span>').join("") + '</div>'
+          : '';
+        const studioUrl = typeof lp.deepLink === "string" && lp.deepLink.trim().startsWith("https://") ? lp.deepLink.trim() : "";
+        const saveBtn = !lp.persisted
+          ? '<button type="button" class="ds-action-btn ds-lens-preview-btn save" data-action="save_custom_lens">💾 Save to Account</button>'
+          : '';
+        const assignBtn = '<button type="button" class="ds-action-btn ds-lens-preview-btn scope" data-action="assign_lens_scope">🎯 Assign to Scope</button>';
+        const dismissBtn = '<button type="button" class="ds-action-btn ds-lens-preview-btn dismiss" data-action="discard_lens_preview">✕ Dismiss</button>';
+        const studioLink = studioUrl
+          ? '<a class="ds-action-btn" href="' + esc(studioUrl) + '" target="_blank" rel="noopener noreferrer">↗ Open in Studio</a>'
+          : '';
+        return '<section class="ds-card ds-lens-preview-card">' +
+          '<div class="ds-lens-preview-head">' +
+            '<div>' +
+              '<h2 class="ds-card-title">Custom Lens Preview</h2>' +
+              '<p class="ds-summary" style="margin-top:4px;"><strong>' + esc(lens.name || lens.id || "Untitled Lens") + '</strong>' + (lens.role ? ' · ' + esc(lens.role) : '') + '</p>' +
+            '</div>' +
+            '<div class="ds-header-meta">' +
+              '<span class="ds-lens-preview-validity ' + statusCls + '">' + esc(statusText) + '</span>' +
+              '<span class="ds-lens-preview-validity ' + valCls + '">' + esc(validityText) + '</span>' +
+              scopePill +
+            '</div>' +
+          '</div>' +
+          (lens.description ? '<p class="ds-summary" style="margin:0;">' + esc(lens.description) + '</p>' : '') +
+          imgHtml +
+          metaHtml +
+          '<div class="ds-lens-preview-actions">' + saveBtn + assignBtn + dismissBtn + studioLink + '</div>' +
+        '</section>';
+      }
+      bindLensPreviewHandlers() {
+        const lp = this.session?.lensPreview;
+        if (!lp || !lp.lens) return;
+        const lensId = String(lp.lens.id || "");
+        const lensName = String(lp.lens.name || "");
+        const targetScopeId = String(lp.targetScopeId || "");
+        this.querySelectorAll(".ds-lens-preview-btn[data-action]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const action = btn.getAttribute("data-action") || "";
+            if (!action) return;
+            window.parent?.postMessage({
+              type: "airis:lens-preview-action",
+              action,
+              lensId,
+              lensName,
+              targetScopeId
+            }, "*");
+            if (action === "discard_lens_preview") {
+              lp.dismissedAt = new Date().toISOString();
+              this.render();
+              return;
+            }
+            const msg = action === "save_custom_lens"
+              ? 'Please persist Custom Lens "' + (lensName || lensId) + '" (' + lensId + ') to my account with create_stakeholder_lens (persist: true).'
+              : 'Please assign Custom Lens "' + (lensName || lensId) + '" (' + lensId + ') to ' + (targetScopeId ? 'scope "' + targetScopeId + '"' : 'a stakeholder scope') + ' via manage_stakeholder_groups.';
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            this.alignSentMsg = action === "save_custom_lens"
+              ? "💾 Requested saving Custom Lens to account."
+              : "🎯 Requested assigning Custom Lens to scope.";
+            this.render();
+          });
+        });
+      }
+      syncWidgetState() {
+        const selectedNodeIds = Array.from(this.selectedIds);
+        const sid = this.session.decisionSessionId || this.session.sessionId || "";
+        if (window.openai && typeof window.openai.setWidgetState === "function") {
+          try { window.openai.setWidgetState({ sessionId: sid, selectedNodeIds, feedback: this.feedback }); } catch (_) {}
+        }
+        window.parent?.postMessage({ type: "airis:selection-change", sessionId: sid, selectedNodeIds }, "*");
+        window.parent?.postMessage({
+          jsonrpc: "2.0",
+          method: "ui/notifications/model-context",
+          params: { content: [{ type: "text", text: "Selected Airis decision cards: " + (selectedNodeIds.join(", ") || "none") }] }
+        }, "*");
+      }
+      render() {
+        const nodes = Array.isArray(this.session.focusedNodes) ? this.session.focusedNodes : [];
+        const sid = this.session.decisionSessionId || this.session.sessionId || "";
+        if (this.inlineWebView && this.inlineWebView.url) {
+          const sv = this.inlineWebView;
+          const isLocalOrigin = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\b/i.test(sv.url);
+          if (sv.kind === "lens_selector") {
+            const ctxProfile = String(this.session?.contextProfile || "ide").toLowerCase();
+            const ctxLabel = ctxProfile === "ide" ? "coding" : ctxProfile;
+            const activeComps = Array.from(new Set(nodes.flatMap((n) => Array.isArray(n.competences) ? n.competences : [])));
+            const ctxTokens = Array.from(new Set([ctxLabel, ctxProfile, "software", "developer", "architect", "security", ...activeComps.map((c) => String(c).toLowerCase())].filter((t) => t && t.length >= 2)));
+            const pool = [];
+            const seenL = new Set();
+            const addCand = (c) => {
+              if (!c || !c.id) return;
+              const low = String(c.id).toLowerCase();
+              if (seenL.has(low)) return;
+              seenL.add(low);
+              pool.push({
+                id: String(c.id),
+                name: String(c.name || c.id),
+                role: String(c.role || c.category || ""),
+                category: String(c.category || c.dimension || "role").toLowerCase(),
+                icon: String(c.icon || "🎭"),
+                competences: Array.isArray(c.competences) ? c.competences : []
+              });
+            };
+            for (const n of nodes) {
+              for (const r of Array.isArray(n.lensReactions) ? n.lensReactions : []) {
+                if (r?.lensId) addCand({ id: r.lensId, name: r.lensName || r.lensId, role: "Active in Scope", category: "scope", icon: "🧭" });
+              }
+            }
+            for (const al of Array.isArray(this.session?.availableLenses) ? this.session.availableLenses : []) addCand(al);
+            const normalizeCat = (cat) => {
+              const k = String(cat || "").toLowerCase();
+              if (k === "modifier_country" || k === "country_modifier" || k === "country") return "country";
+              return k;
+            };
+            const formatCatLabel = (cat) => {
+              const k = normalizeCat(cat);
+              if (k === "country") return "Country";
+              if (k === "role" || k === "professional") return "Roles";
+              if (k === "value" || k === "values") return "Values";
+              if (k === "demographic" || k === "demographics") return "Demographics";
+              if (k === "political" || k === "pol") return "Political";
+              return k ? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ") : "Lens";
+            };
+            const cleanRole = (role) => String(role || "").replace(/\s+Modifier\b/gi, "").trim();
+            const basePolFamilies = new Set();
+            for (const c of pool) {
+              const m = String(c.id || "").toLowerCase().match(/^urn:sv:lens:pol:party-([a-z0-9-]+)$/);
+              if (m) basePolFamilies.add(m[1] + ":" + String(c.name || "").toLowerCase());
+            }
+            const isRedundantPolComposite = (c) => {
+              const m = String(c.id || "").toLowerCase().match(/^urn:sv:lens:comp:pol:([a-z0-9-]+)\+country:([a-z]{2})$/);
+              if (!m) return false;
+              const fam = m[1], cc = m[2];
+              for (const entry of basePolFamilies) {
+                if (entry.startsWith(fam + ":") && entry.includes(cc)) return true;
+              }
+              return false;
+            };
+            const isAlignmentProfLens = (c) => {
+              if (!c || !c.id) return false;
+              const idLow = String(c.id).toLowerCase();
+              const catLow = String(c.category || "").toLowerCase();
+              if (["modifier_country","country","country_modifier","political","pol","demographic","demographics","value","values","system"].includes(catLow)) return false;
+              if (idLow.includes("+country:") || idLow.includes(":country:") || idLow.includes(":pol:") || idLow.includes(":demo:") || idLow.includes(":value:") || idLow.includes("income-bracket-") || idLow.includes("employment-status-retired") || idLow.includes("employment-status-unemployed") || idLow.includes("employment-status-student") || idLow.includes("elected-representative-politician")) return false;
+              return catLow === "scope" || catLow === "professional" || catLow === "role" || catLow === "prof" || catLow === "custom" || idLow.includes(":prof:") || idLow.startsWith("custom:") || idLow.includes(":custom:");
+            };
+            const visiblePool = pool.filter(isAlignmentProfLens);
+            const qSel = String(this.lensSelectorQuery || "").trim().toLowerCase();
+            const ranked = visiblePool
+              .filter((c) => !qSel || (c.name + " " + cleanRole(c.role) + " " + c.id + " " + c.competences.join(" ")).toLowerCase().includes(qSel))
+              .map((c) => {
+                const hay = (c.name + " " + cleanRole(c.role) + " " + c.id + " " + c.competences.join(" ")).toLowerCase();
+                let sc = c.category === "scope" ? 5 : 0;
+                for (const tok of ctxTokens) { if (hay.includes(tok)) sc += 2; }
+                return { c, sc };
+              })
+              .sort((a, b) => b.sc - a.sc || a.c.name.localeCompare(b.c.name))
+              .slice(0, qSel ? 12 : 6);
+            const activeRefId = this.session?.referenceTarget?.id || "user://current";
+            const customUrl = this.getCustomLensDeepLink(nodes);
+            const spotlightHtml = '<div class="ds-sv-spotlight"><button type="button" class="ds-sv-spot personal' + (activeRefId === "user://current" ? " active" : "") + '" data-ref-id="user://current" data-ref-name="" data-ref-role="" data-ref-source="personal"><span class="ds-sv-avatar">👤</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">You (Personal)</span><span class="ds-sv-badge' + (activeRefId === "user://current" ? " active" : "") + '">' + (activeRefId === "user://current" ? "✓ Active" : "Default") + '</span></div><div class="ds-sv-card-meta">Your own calibrated values</div></div></button><a href="' + esc(customUrl) + '" target="_blank" rel="noopener noreferrer" class="ds-sv-spot create ds-sv-custom-link"><span class="ds-sv-avatar">✨</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">Create Your Own Custom Lens</span><span class="ds-sv-badge match">Best Fit ↗</span></div><div class="ds-sv-card-meta">Tailor to your exact role, team or company in ~2 min</div></div></a></div>';
+            const cardsHtml = ranked.map(({ c, sc }) => {
+              const badgeCls = activeRefId === c.id ? " active" : sc >= 2 ? " match" : "";
+              const badgeTxt = activeRefId === c.id ? "✓ Active" : sc >= 2 ? "★ Match" : "Role";
+              const dispRole = cleanRole(c.role) || "Professional Role";
+              return '<button type="button" class="ds-sv-card' + (activeRefId === c.id ? " active" : "") + '" data-ref-id="' + esc(c.id) + '" data-ref-name="' + esc(c.name) + '" data-ref-role="' + esc(dispRole) + '" data-ref-source="catalog"><span class="ds-sv-avatar">' + esc(c.icon) + '</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">' + esc(c.name) + '</span><span class="ds-sv-badge' + badgeCls + '">' + esc(badgeTxt) + '</span></div><div class="ds-sv-card-role">' + esc(dispRole) + '</div>' + (c.competences.length ? '<div class="ds-sv-card-meta">' + esc(c.competences.slice(0, 2).join(" · ")) + '</div>' : '') + '</div></button>';
+            }).join("");
+            const renderSvHeader = (hdrTitle, showReload) => '<header class="ds-sv-bar"><button type="button" class="ds-sv-back-btn">← Back to Decisions</button><div class="ds-sv-meta"><strong class="ds-sv-title">' + esc(hdrTitle) + '</strong><div class="ds-sv-url-row"><input type="text" readonly class="ds-sv-url-input" value="' + esc(sv.url) + '" aria-label="Browser URL" /></div></div><div class="ds-sv-actions">' + (showReload ? '<button type="button" class="ds-sv-icon-btn ds-sv-reload-btn" title="Reload page">↻</button>' : '') + '<button type="button" class="ds-sv-icon-btn ds-sv-copy-btn" title="Copy URL">📋 Copy</button><a href="' + esc(sv.url) + '" target="_blank" rel="noopener noreferrer" class="ds-sv-icon-btn ds-sv-ext-btn" title="Open in external browser">↗</a></div></header>';
+            this.innerHTML = '<div class="ds-single-view">' + renderSvHeader("Select Reference Lens", false) + '<div class="ds-sv-body"><div class="ds-sv-hero"><span class="ds-sv-eyebrow">✦ Agent Alignment</span><h3>Who Should Anchor Your Agent Alignment?</h3><p>Use your own profile or create a Custom Lens tailored to your exact role, team, or company principles.</p></div>' + spotlightHtml + '<div class="ds-sv-search-wrap"><span class="ds-sv-search-icon">🔍</span><input type="search" class="ds-sv-search" placeholder="Filter professional roles..." value="' + esc(this.lensSelectorQuery || "") + '" /></div><div class="ds-sv-grid">' + cardsHtml + '</div></div></div>';
+          } else if (isLocalOrigin) {
+            this.innerHTML = '<div class="ds-single-view"><header class="ds-sv-bar"><button type="button" class="ds-sv-back-btn">← Back to Decisions</button><div class="ds-sv-meta"><strong class="ds-sv-title">' + esc(sv.title || "Airis View") + '</strong><div class="ds-sv-url-row"><input type="text" readonly class="ds-sv-url-input" value="' + esc(sv.url) + '" aria-label="Browser URL" /></div></div><div class="ds-sv-actions"><button type="button" class="ds-sv-icon-btn ds-sv-reload-btn" title="Reload page">↻</button><button type="button" class="ds-sv-icon-btn ds-sv-copy-btn" title="Copy URL">📋 Copy</button><a href="' + esc(sv.url) + '" target="_blank" rel="noopener noreferrer" class="ds-sv-icon-btn ds-sv-ext-btn" title="Open in external browser">↗</a></div></header><iframe class="ds-sv-frame" src="' + esc(sv.url) + '" allow="clipboard-write; clipboard-read" title="' + esc(sv.title || "Airis View") + '"></iframe></div>';
+          } else if (sv.kind === "custom_lens") {
+            this.innerHTML = '<div class="ds-single-view"><header class="ds-sv-bar"><button type="button" class="ds-sv-back-btn">← Back to Decisions</button><div class="ds-sv-meta"><strong class="ds-sv-title">Create &amp; Seed Custom Lens</strong><div class="ds-sv-url-row"><input type="text" readonly class="ds-sv-url-input" value="' + esc(sv.url) + '" aria-label="Browser URL" /></div></div><div class="ds-sv-actions"><button type="button" class="ds-sv-icon-btn ds-sv-copy-btn" title="Copy URL">📋 Copy</button><a href="' + esc(sv.url) + '" target="_blank" rel="noopener noreferrer" class="ds-sv-icon-btn ds-sv-ext-btn" title="Open in external browser">↗</a></div></header><div class="ds-sv-body"><div class="ds-sv-hero"><span class="ds-sv-eyebrow">✨ Custom Lens Composer</span><h3>Seed a Custom Lens &amp; Share to Claim</h3><p>Copy the URL above to open the full Custom Lens Composer in your browser, or start a guided Custom Lens setup right here with the agent.</p></div><div class="ds-sv-spotlight"><button type="button" class="ds-sv-spot create ds-sv-guided-custom-btn"><span class="ds-sv-avatar">🤖</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">Guided Setup with Agent</span><span class="ds-sv-badge match">Inline →</span></div><div class="ds-sv-card-meta">Design, validate &amp; preview a Custom Lens here</div></div></button><button type="button" class="ds-sv-spot" data-open-kind="lens_selector"><span class="ds-sv-avatar">🎭</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">Back to Lens Selector</span><span>←</span></div><div class="ds-sv-card-meta">Choose from existing role &amp; country lenses</div></div></button></div></div></div>';
+          } else {
+            this.innerHTML = '<div class="ds-single-view"><header class="ds-sv-bar"><button type="button" class="ds-sv-back-btn">← Back to Decisions</button><div class="ds-sv-meta"><strong class="ds-sv-title">' + esc(sv.title || "Airis Alignment View") + '</strong><div class="ds-sv-url-row"><input type="text" readonly class="ds-sv-url-input" value="' + esc(sv.url) + '" aria-label="Browser URL" /></div></div><div class="ds-sv-actions"><button type="button" class="ds-sv-icon-btn ds-sv-copy-btn" title="Copy URL">📋 Copy</button><a href="' + esc(sv.url) + '" target="_blank" rel="noopener noreferrer" class="ds-sv-icon-btn ds-sv-ext-btn" title="Open in external browser">↗</a></div></header><div class="ds-sv-body"><div class="ds-sv-hero"><span class="ds-sv-eyebrow">🧭 Alignment View</span><h3>Open Alignment View in Your Browser</h3><p>Copy the URL above (click 📋 Copy) to open your full Alignment View in the browser, or switch your reference lens inline below.</p></div><div class="ds-sv-spotlight"><button type="button" class="ds-sv-spot" data-open-kind="lens_selector"><span class="ds-sv-avatar">🎭</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">Open Lens Selector</span><span>→</span></div><div class="ds-sv-card-meta">Switch reference user or role lens inline</div></div></button><button type="button" class="ds-sv-spot create" data-open-kind="custom_lens"><span class="ds-sv-avatar">✨</span><div class="ds-sv-card-body"><div class="ds-sv-card-top"><span class="ds-sv-card-name">Create Custom Lens</span><span class="ds-sv-badge match">Seed + Claim</span></div><div class="ds-sv-card-meta">Create a seeded custom lens</div></div></button></div></div></div>';
+          }
+          const backBtn = this.querySelector(".ds-sv-back-btn");
+          if (backBtn) {
+            backBtn.addEventListener("click", () => {
+              this.inlineWebView = null;
+              this.render();
+            });
+          }
+          const reloadBtn = this.querySelector(".ds-sv-reload-btn");
+          if (reloadBtn) {
+            reloadBtn.addEventListener("click", () => {
+              const frm = this.querySelector(".ds-sv-frame");
+              if (frm) frm.setAttribute("src", sv.url);
+            });
+          }
+          const urlInput = this.querySelector(".ds-sv-url-input");
+          if (urlInput) {
+            urlInput.addEventListener("click", () => {
+              if (typeof urlInput.select === "function") urlInput.select();
+            });
+          }
+          const copyBtn = this.querySelector(".ds-sv-copy-btn");
+          if (copyBtn) {
+            copyBtn.addEventListener("click", async () => {
+              const ok = await this.copyTextReliably(sv.url);
+              copyBtn.textContent = ok ? "✓ Copied" : "Select URL";
+              if (!ok && urlInput && typeof urlInput.select === "function") urlInput.select();
+              setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1600);
+            });
+          }
+          const customLink = this.querySelector(".ds-sv-custom-link");
+          if (customLink) {
+            customLink.addEventListener("click", (e) => {
+              const cUrl = customLink.getAttribute("href") || this.getCustomLensDeepLink(nodes);
+              this.openInlineWebView(cUrl, "Create & Seed Custom Lens", e, "custom_lens");
+            });
+          }
+          const guidedCustomBtn = this.querySelector(".ds-sv-guided-custom-btn");
+          if (guidedCustomBtn) {
+            guidedCustomBtn.addEventListener("click", () => {
+              const msg = "Let's configure my stakeholder lenses or create a validated Custom Lens (list_stakeholder_lenses -> decompose_and_validate_custom_lens -> create_stakeholder_lens -> manage_stakeholder_groups). Ask me who should advise me on project decisions.";
+              if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+                try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+              }
+              window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+              this.inlineWebView = null;
+              this.alignSentMsg = "🧪 Started guided Custom Lens setup.";
+              this.render();
+            });
+          }
+          const extBtn = this.querySelector(".ds-sv-ext-btn");
+          if (extBtn) {
+            extBtn.addEventListener("click", (e) => this.notifyExternalLink(sv.url, e));
+          }
+          const svSearch = this.querySelector(".ds-sv-search");
+          if (svSearch) {
+            svSearch.addEventListener("input", () => {
+              this.lensSelectorQuery = svSearch.value || "";
+              this.render();
+              const nextInp = this.querySelector(".ds-sv-search");
+              if (nextInp && typeof nextInp.focus === "function") {
+                nextInp.focus();
+                if (typeof nextInp.setSelectionRange === "function") {
+                  nextInp.setSelectionRange(this.lensSelectorQuery.length, this.lensSelectorQuery.length);
+                }
+              }
+            });
+          }
+          this.querySelectorAll("[data-sv-cat]").forEach((chip) => {
+            chip.addEventListener("click", () => {
+              this.lensSelectorCategory = chip.getAttribute("data-sv-cat") || "recommended";
+              this.render();
+            });
+          });
+          this.querySelectorAll("[data-open-kind]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const k = btn.getAttribute("data-open-kind");
+              if (k === "lens_selector") {
+                this.inlineWebView = { kind: "lens_selector", url: this.getLensSelectorDeepLink(nodes), title: "Select Reference Lens" };
+                this.render();
+              } else if (k === "custom_lens") {
+                this.inlineWebView = { kind: "custom_lens", url: this.getCustomLensDeepLink(nodes), title: "Create & Seed Custom Lens" };
+                this.render();
+              }
+            });
+          });
+          this.querySelectorAll(".ds-sv-card[data-ref-id], .ds-sv-spot[data-ref-id]").forEach((optBtn) => {
+            optBtn.addEventListener("click", () => {
+              const refId = optBtn.getAttribute("data-ref-id") || "";
+              const refName = optBtn.getAttribute("data-ref-name") || "";
+              const refRole = optBtn.getAttribute("data-ref-role") || "";
+              const refSource = optBtn.getAttribute("data-ref-source") || "catalog";
+              const nextRef = (!refId || refId === "user://current")
+                ? null
+                : { id: refId, name: refName || refId, role: refRole, source: refSource };
+              this.session.referenceTarget = nextRef;
+              this.inlineWebView = null;
+              this.alignSentMsg = nextRef
+                ? "🎭 Reference lens switched to " + nextRef.name + "."
+                : "👤 Reference switched back to You (Personal Lens).";
+              window.parent?.postMessage({ type: "airis:reference-target-change", sessionId: sid, referenceTarget: nextRef }, "*");
+              this.render();
+            });
+          });
+          return;
+        }
+        const setup = this.session?.setupStatus || {};
+        const sUserDone = Boolean(setup.userCalibrated);
+        const sAgentDone = Boolean(setup.agentCalibrated);
+        const sInstrDone = Boolean(setup.instructionReviewed);
+        const sCustomHookDone = Boolean(setup.customizationHooked);
+        const sLensDone = Boolean(setup.lensesConfigured || nodes.some((n) => Array.isArray(n.lensReactions) && n.lensReactions.length > 0));
+        const sDoneCount = [sUserDone, sAgentDone, sInstrDone, sCustomHookDone, sLensDone].filter(Boolean).length;
+        const sPct = Math.round((sDoneCount / 5) * 100);
+        const sRefresh = setup.lastTurnRefreshAt ? "Auto-refreshed " + String(setup.lastTurnRefreshAt).slice(11, 19) + " UTC" : "Auto-refresh active";
+        const alignDeepLink = this.getAlignmentDeepLink();
+        const setupCard = '<section class="ds-card ds-setup-card"><div class="ds-setup-head"><h2 class="ds-card-title">Airis Setup &amp; Calibration</h2><div class="ds-header-meta"><span class="ds-pill">' + sDoneCount + '/5 ready (' + sPct + '%)</span><span class="ds-pill" title="Sidepane automatically refreshes after every agent turn">' + esc(sRefresh) + '</span></div></div><div class="ds-setup-bar"><div class="ds-setup-fill" style="width:' + sPct + '%"></div></div><div class="ds-setup-steps"><a href="' + esc(alignDeepLink) + '" target="_blank" rel="noopener noreferrer" class="ds-setup-step ds-setup-calib-user-btn' + (sUserDone ? ' done' : '') + '" title="Open Airis Alignment View (/lens/alignment) to calibrate your value profile">' + (sUserDone ? '✓' : '○') + ' User Calibration</a><button type="button" class="ds-setup-step ds-setup-calib-agent-btn' + (sAgentDone ? ' done' : '') + '" title="Calibrate the agent via agent-self-calibration (45 questions + parent-priming)">' + (sAgentDone ? '✓' : '○') + ' Agent Calibrated</button><button type="button" class="ds-setup-step ds-setup-review-btn' + (sInstrDone ? ' done' : '') + '" title="Review &amp; align agent system instructions against your value profile">' + (sInstrDone ? '✓' : '○') + ' Instructions Reviewed</button><button type="button" class="ds-setup-step ds-setup-hook-btn' + (sCustomHookDone ? ' done' : '') + '" title="Verify that the agent instruction chain has an active Airis customization hook">' + (sCustomHookDone ? '✓' : '○') + ' Customization Hooked</button><button type="button" class="ds-setup-step ds-setup-custom-lens-btn' + (sLensDone ? ' done' : '') + '" title="Configure stakeholder lenses or create a validated Custom Lens from existing lenses">' + (sLensDone ? '✓' : '○') + ' Custom / Stakeholder Lenses' + (setup.lensCount ? ' (' + setup.lensCount + ')' : '') + '</button></div></section>';
+
+        const bindSetupHandlers = () => {
+          const sid0 = this.session.decisionSessionId || this.session.sessionId || "";
+          const sendPrompt = (msg, statusText) => {
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            this.alignSentMsg = statusText;
+            this.render();
+          };
+          const uBtn = this.querySelector(".ds-setup-calib-user-btn");
+          if (uBtn) {
+            uBtn.addEventListener("click", (e) => {
+              this.openInlineWebView(alignDeepLink, "Airis Alignment View", e);
+            });
+          }
+          const aBtn = this.querySelector(".ds-setup-calib-agent-btn");
+          if (aBtn) {
+            aBtn.addEventListener("click", () => {
+              sendPrompt("Please run your autonomous background agent self-calibration now if not yet calibrated (or refresh it): call calibrate_profile with mode='get_questions', answer all 45 alignment questions honestly according to your operational mandate, call calibrate_profile with mode='submit_answers' (including delegated_by_lens_id and parent_weight), and persist the returned lens_id, actor_uri, and system_instruction_directive into .agents/rules/airis-agent-alignment.md.", "🤖 Running background 45-question agent calibration…");
+            });
+          }
+          const rBtn = this.querySelector(".ds-setup-review-btn");
+          if (rBtn) {
+            rBtn.addEventListener("click", () => {
+              sendPrompt("Please review my active agent system instruction chain with align_rules_to_values (passing your currentInstruction, instructionChain, and lensId) and propose any helpful improvements for my confirmation.", "✨ Sent system instruction review request.");
+            });
+          }
+          const hBtn = this.querySelector(".ds-setup-hook-btn");
+          if (hBtn) {
+            hBtn.addEventListener("click", () => {
+              sendPrompt("Please verify whether your active instruction chain (GEMINI.md, .agents/rules/airis-agent-alignment.md, proactive-decision-sidecar.md) includes an active Airis customization & alignment hook, and confirm how customizations are attached.", "🔗 Checked Airis customization hook.");
+            });
+          }
+          const cBtn = this.querySelector(".ds-setup-custom-lens-btn");
+          if (cBtn) {
+            cBtn.addEventListener("click", () => {
+              sendPrompt("Let's configure my stakeholder lenses or create a validated Custom Lens (list_stakeholder_lenses -> decompose_and_validate_custom_lens -> create_stakeholder_lens -> manage_stakeholder_groups). In Free mode we configure my primary Focus Ring (group:focus-ring); in Pro mode we can also create dedicated scopes per App/Repo/Feature (group:app-*, group:repo-*, group:feat-*) with more seats. Ask me who should advise me on project decisions.", "🧪 Started guided Custom Lens setup.");
+            });
+          }
+        };
+
+        const lensPreviewCard = this.renderLensPreviewCard();
+        const isLoading = Boolean(this.session?.loading);
+        const isSwitching = this.session?.loadingReason === "switching_chat";
+        const headerLogoSvg = '<svg viewBox="-30 40 260 320" width="22" height="22" aria-hidden="true" style="flex-shrink:0;"><circle cx="100" cy="150" r="80" fill="#cb112d"/><circle cx="100" cy="250" r="80" fill="#5f9b41"/><path d="M 37.55 200 A 80 80 0 0 1 162.45 200 A 80 80 0 0 1 37.55 200" fill="#ffcc4d"/><path d="M 45 185 Q 100 155 155 185" stroke="#020617" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="100" cy="200" r="18" fill="#020617"/></svg>';
+        const headerLoaderHtml = isLoading
+          ? '<span class="ds-header-loader" role="status" aria-live="polite"><span class="ds-spinner-sm" aria-hidden="true"></span><span>' + (isSwitching ? 'Switching chat…' : 'Evaluating…') + '</span></span>'
+          : '';
+        const renderTopHeader = (metaHtml) =>
+          '<header class="ds-header"><div class="ds-header-left"><div class="ds-header-brand">' + headerLogoSvg + '<div class="ds-brand-titles"><h1 class="ds-title">Airis</h1><p class="ds-subtitle">Lens Decisions</p></div></div>' + headerLoaderHtml + '</div><div class="ds-header-meta">' + metaHtml + '</div></header>';
+
+        if (nodes.length === 0) {
+          const emptyCard = isLoading
+            ? '<div class="ds-card ds-loader-card"><div class="ds-spinner" aria-hidden="true"></div><div><h2 class="ds-card-title">' + (isSwitching ? 'Switching chat…' : 'Evaluating decisions…') + '</h2><p class="ds-summary" style="margin-top:4px;">' + (isSwitching ? 'Loading the latest decisions for this conversation.' : 'Waiting for Airis decision &amp; micro-decision audit for this turn.') + '</p></div></div>'
+            : '<div class="ds-card"><h2 class="ds-card-title">' + (this.session?.clearedAt ? 'No decisions in this chat yet' : 'No active decision cards yet') + '</h2><p class="ds-summary" style="margin-top:6px;">Use the setup checklist above to calibrate, review instructions, or create a Custom Lens, or ask the agent to evaluate a trade-off.</p></div>';
+          this.innerHTML = '<div class="ds-shell">' + renderTopHeader('<span class="ds-pill">Setup: ' + sDoneCount + '/5</span>') + setupCard + lensPreviewCard + emptyCard + '</div>';
+          bindSetupHandlers();
+          this.bindLensPreviewHandlers();
+          return;
+        }
+        const resolveAgentVal = (n) => {
+          const av = n.agentVote || (n.decidedBy === "agent_autonomous" ? n.selectedChoice : null);
+          if (!av) return null;
+          if (typeof av.value === "number" && !Number.isNaN(av.value) && av.value !== 0) {
+            const v = av.value;
+            if (v >= -1 && v <= 1) return Math.round(v * 100);
+            return Math.max(-100, Math.min(100, Math.round(v)));
+          }
+          const lbl = String(av.choiceLabel || "").trim().toLowerCase();
+          if (!lbl) return null;
+          if (lbl === String(n.poleB || "Yes").trim().toLowerCase()) return 100;
+          if (lbl === String(n.poleA || "No").trim().toLowerCase()) return -100;
+          return null;
+        };
+        let viewPairs = 0, viewSum = 0;
+        const viewDiffs = [];
+        const historyKey = "airis_align_history_v1::" + (this.session?.contextProfile || "default");
+        const historyMap = new Map();
+        try {
+          const cached = JSON.parse(localStorage.getItem(historyKey) || "[]");
+          if (Array.isArray(cached)) cached.forEach((h) => { if (h && h.id) historyMap.set(h.id, h); });
+        } catch (_) {}
+        if (Array.isArray(this.session.alignmentHistory)) {
+          this.session.alignmentHistory.forEach((h) => { if (h && h.id) historyMap.set(h.id, h); });
+        }
+        const resolveSavedForNode = (n) => {
+          const isCalibration = n.kind === "calibration" || String(n.id || "").startsWith("calib_");
+          const hist = isCalibration ? historyMap.get(n.id) : null;
+          return this.feedback[n.id] || (n.decidedBy === "user" ? n.selectedChoice : null) || (hist && typeof hist.userVal === "number" && hist.userVal !== 0 ? { value: hist.userVal, choiceLabel: hist.userVal > 0 ? (hist.poleB || n.poleB) : (hist.poleA || n.poleA), mode: "dialectic_binary" } : null);
+        };
+        const priorityRankMap = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+        const nodeImportanceScore = (n) => {
+          const srvAtt = n.attentionSignal && typeof n.attentionSignal === "object" ? n.attentionSignal : null;
+          const pRank = priorityRankMap[String(n.priorityBand || "MEDIUM").toUpperCase()] || 2;
+          const attRank = (srvAtt?.level === "critical" || n.priorityBand === "CRITICAL" || n.autonomyLevel === "human_approval_required")
+            ? 3
+            : (srvAtt?.needsReview || srvAtt?.level === "review" || n.priorityBand === "HIGH")
+              ? 2
+              : (n.priorityBand === "LOW" ? 0 : 1);
+          const autoRank = n.autonomyLevel === "human_approval_required" ? 2 : (n.autonomyLevel === "propose_and_confirm" ? 1 : 0);
+          const pinRank = n.pinInFocus ? 1 : 0;
+          return attRank * 100 + pRank * 10 + autoRank * 2 + pinRank;
+        };
+        const orderedNodes = nodes
+          .map((n, idx) => {
+            const saved = resolveSavedForNode(n);
+            const val = saved && typeof saved.value === "number" ? saved.value : 0;
+            const userSelectedIds = Array.isArray(saved?.selectedIds) ? saved.selectedIds.map(String) : [];
+            const userHasVoted = val !== 0 || userSelectedIds.length > 0;
+            return { n, idx, userHasVoted, importance: nodeImportanceScore(n) };
+          })
+          .sort((a, b) => {
+            if (a.userHasVoted !== b.userHasVoted) return a.userHasVoted ? 1 : -1;
+            if (b.importance !== a.importance) return b.importance - a.importance;
+            return a.idx - b.idx;
+          })
+          .map((item) => item.n);
+        const cards = orderedNodes.map((n) => {
+          const isCalibration = n.kind === "calibration" || String(n.id || "").startsWith("calib_");
+          const saved = resolveSavedForNode(n);
+          const val = saved && typeof saved.value === "number" ? saved.value : 0;
+          const userSelectedIds = Array.isArray(saved?.selectedIds) ? saved.selectedIds.map(String) : [];
+          const agentSelectedIds = Array.isArray(n.agentVote?.selectedIds) ? n.agentVote.selectedIds.map(String) : [];
+          const agentVal = resolveAgentVal(n);
+          const agentRationale = n.agentVote?.rationale ? " — " + n.agentVote.rationale : "";
+          if (userSelectedIds.length > 0 && agentSelectedIds.length > 0) {
+            const uSet = new Set(userSelectedIds);
+            const aSet = new Set(agentSelectedIds);
+            let inter = 0;
+            uSet.forEach((x) => { if (aSet.has(x)) inter++; });
+            const union = new Set([...uSet, ...aSet]).size;
+            const jaccardPct = union > 0 ? Math.round((inter / union) * 100) : 0;
+            viewPairs++;
+            viewSum += jaccardPct;
+            historyMap.set(n.id, {
+              id: n.id,
+              label: n.label || n.id,
+              jaccardPct,
+              agentSelectedIds,
+              userSelectedIds
+            });
+            if (jaccardPct < 50) {
+              viewDiffs.push({
+                id: n.id,
+                label: n.label || n.id,
+                agent: agentSelectedIds.join(", "),
+                user: userSelectedIds.join(", ")
+              });
+            }
+          } else if (typeof agentVal === "number" && agentVal !== 0 && val !== 0) {
+            viewPairs++;
+            const diff = Math.min(200, Math.abs(val - agentVal));
+            viewSum += Math.max(0, 100 - diff / 2);
+            historyMap.set(n.id, {
+              id: n.id,
+              label: n.label || n.id,
+              agentVal,
+              userVal: val,
+              poleA: n.poleA || "No",
+              poleB: n.poleB || "Yes"
+            });
+            if (agentVal * val <= 0) {
+              viewDiffs.push({
+                id: n.id,
+                label: n.label || n.id,
+                agent: agentVal > 0 ? (n.poleB || "Yes") : (n.poleA || "No"),
+                user: val > 0 ? (n.poleB || "Yes") : (n.poleA || "No")
+              });
+            }
+          }
+          const poleA = n.poleA || "No";
+          const poleB = n.poleB || "Yes";
+          const userHasVoted = val !== 0 || userSelectedIds.length > 0;
+          const showAgentVote = !isCalibration || userHasVoted;
+          const agentPickedA = showAgentVote && agentVal !== null && agentVal < 0;
+          const agentPickedB = showAgentVote && agentVal !== null && agentVal > 0;
+          const agentTagA = agentPickedA ? '<span class="ds-agent-tag" title="Agent vote' + esc(agentRationale) + '">🤖 Agent</span>' : '';
+          const agentTagB = agentPickedB ? '<span class="ds-agent-tag" title="Agent vote' + esc(agentRationale) + '">🤖 Agent</span>' : '';
+          const userTagA = val < 0 ? '<span class="ds-user-tag" title="Your vote">👤 You</span>' : '';
+          const userTagB = val > 0 ? '<span class="ds-user-tag" title="Your vote">👤 You</span>' : '';
+          const tagsA = (agentTagA || userTagA) ? '<span class="ds-vote-tags">' + agentTagA + userTagA + '</span>' : '';
+          const tagsB = (agentTagB || userTagB) ? '<span class="ds-vote-tags">' + agentTagB + userTagB + '</span>' : '';
+          const agentChoiceLbl = String(n.agentVote?.choiceLabel || "").trim().toLowerCase();
+          const hasStatements = Array.isArray(n.statements) && n.statements.length > 0;
+          const isShiftDialectic = !hasStatements && n.voteMode === "shift";
+          const isBinaryDecision = !hasStatements && !isShiftDialectic;
+          const isYesNoLabel = (s) => /^(yes|no|ja|nein|approve|reject|allow|deny|agree|disagree|true|false|accept|decline)$/i.test(String(s || "").trim());
+          const isYesNoPolarity = isYesNoLabel(poleA) && isYesNoLabel(poleB);
+          let dialecticHtml = "";
+          if (isShiftDialectic) {
+            const safeUid = esc(String(n.id || "card").replace(/[^a-zA-Z0-9_-]/g, "_"));
+            const pct = val !== 0 ? ((val + 100) / 200) * 100 : 50;
+            const thumbX = Math.round((pct / 100) * 1200);
+            const activeSplitX = val < 0 ? thumbX : (val > 0 ? 600 : 0);
+            const activeSplitWidth = val !== 0 ? Math.abs(thumbX - 600) : 0;
+            const tagA = String(n.tagA || "").trim();
+            const tagB = String(n.tagB || "").trim();
+            const fullChoiceDescr = val < 0 ? (n.descrA || poleA) : (n.descrB || poleB);
+            const chosenSummaryHtml = val !== 0
+              ? '<div class="ds-summary" style="margin-top:4px;color:#FFCC4D;font-weight:600;">👤 Selected (' + Math.abs(val) + '%): ' + esc(fullChoiceDescr) + '</div>'
+              : '';
+            const agentPinX = showAgentVote && agentVal !== null ? Math.round(((agentVal + 100) / 200) * 1200) : null;
+            const agentPinSvg = agentPinX !== null
+              ? '<g class="vote-indicator" transform="translate(' + agentPinX + ', 505)"><circle cx="0" cy="0" r="22" fill="#121826" stroke="#FFCC4D" stroke-width="5"/><text x="0" y="8" font-size="22" text-anchor="middle" fill="#FFCC4D">🤖</text></g>'
+              : '';
+            const userBadgeSvg = val !== 0
+              ? '<g class="thumb-group" transform="translate(' + thumbX + ', 0)" filter="url(#dtg_' + safeUid + ')"><line x1="0" y1="24" x2="0" y2="603" stroke="#FFCC4D" stroke-width="5" opacity="0.95"/><circle cx="0" cy="540" r="24" fill="#FFFFFF" stroke="#FFCC4D" stroke-width="6"/><text x="0" y="548" font-size="22" text-anchor="middle" fill="#0B0F19">👤</text></g>'
+              : '<g class="thumb-group" transform="translate(600, 0)" opacity="0.75"><circle cx="0" cy="540" r="16" fill="#222220" stroke="#FFCC4D" stroke-width="4"/></g>';
+            dialecticHtml = '<div class="dialectic-split-card-container">' +
+              '<div class="pole-labels" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:0.8rem;font-weight:600;padding:0 4px;width:100%;box-sizing:border-box;">' +
+                '<span style="flex:1 1 0;min-width:0;overflow-wrap:break-word;color:#FFCC4D;opacity:0.9;">← ' + esc(poleA) + '</span>' +
+                '<span style="flex:1 1 0;min-width:0;overflow-wrap:break-word;color:#FFCC4D;opacity:0.9;text-align:right;">' + esc(poleB) + ' →</span>' +
+              '</div>' +
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" width="100%" height="100%" class="vote-thumbnail-svg vote-dialectic dialectic-split-card-svg" data-id="' + esc(n.id) + '" data-pa="' + esc(poleA) + '" data-pb="' + esc(poleB) + '">' +
+                '<defs>' +
+                  '<linearGradient id="dsb_' + safeUid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0"><stop offset="0%" stop-color="#E5C158" stop-opacity="0.85"/><stop offset="50%" stop-color="#FFCC4D" stop-opacity="1.0"/><stop offset="100%" stop-color="#E5C158" stop-opacity="0.85"/></linearGradient>' +
+                  '<linearGradient id="dsh_' + safeUid + '" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/></linearGradient>' +
+                  '<linearGradient id="ddg_' + safeUid + '" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/><stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.10"/><stop offset="100%" stop-color="#000000" stop-opacity="0.35"/></linearGradient>' +
+                  '<filter id="dts_' + safeUid + '" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#07090E" flood-opacity="0.95"/></filter>' +
+                  '<filter id="dtg_' + safeUid + '" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.85"/></filter>' +
+                  '<clipPath id="dic_' + safeUid + '"><rect x="0" y="0" width="1200" height="627" rx="28" ry="28"/></clipPath>' +
+                '</defs>' +
+                '<rect x="0" y="0" width="1200" height="627" rx="28" ry="28" fill="#222220"/>' +
+                '<g clip-path="url(#dic_' + safeUid + ')">' +
+                  '<rect x="0" y="0" width="1200" height="627" fill="url(#dsb_' + safeUid + ')" opacity="0.14"/>' +
+                  '<rect x="' + activeSplitX + '" y="0" width="' + activeSplitWidth + '" height="627" fill="url(#dsb_' + safeUid + ')" opacity="0.72"/>' +
+                  '<rect x="' + activeSplitX + '" y="0" width="' + activeSplitWidth + '" height="627" fill="url(#dsh_' + safeUid + ')"/>' +
+                  '<line x1="300" y1="0" x2="300" y2="627" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.28"/>' +
+                  '<line x1="600" y1="0" x2="600" y2="627" stroke="#FFCC4D" stroke-width="3" opacity="0.85"/>' +
+                  '<line x1="900" y1="0" x2="900" y2="627" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.28"/>' +
+                  '<path d="M 0 627 Q 600 520 1200 627 Z" fill="url(#ddg_' + safeUid + ')"/>' +
+                  '<path d="M 0 627 Q 600 520 1200 627" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.35"/>' +
+                  '<g filter="url(#dts_' + safeUid + ')">' +
+                    (tagA ? '<text x="300" y="190" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="48" fill="#FFFFFF" text-anchor="middle" opacity="' + (val > 0 ? '0.55' : '1') + '">' + esc(tagA) + '</text>' : '') +
+                    (tagB ? '<text x="900" y="190" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="48" fill="#FFFFFF" text-anchor="middle" opacity="' + (val < 0 ? '0.55' : '1') + '">' + esc(tagB) + '</text>' : '') +
+                  '</g>' +
+                  agentPinSvg + userBadgeSvg +
+                '</g>' +
+              '</svg>' +
+              chosenSummaryHtml +
+            '</div>';
+          }
+          const reactions = Array.isArray(n.lensReactions) ? n.lensReactions : [];
+          const stanceRank = (r) => {
+            const st = String(r?.stance || "DIVIDED");
+            if (st === "REACTANCE" || st === "VETO") return 0; // Red left
+            if (st.includes("SUPPORT")) return 2; // Green right
+            return 1; // Yellow middle
+          };
+          const sorted = [...reactions].sort((a, b) => stanceRank(a) - stanceRank(b) || (a.alignmentScore ?? 0) - (b.alignmentScore ?? 0));
+          const defIdx = typeof this.activeLensByNode[n.id] === "number" ? this.activeLensByNode[n.id] : -1;
+          const renderVoterLensPill = (emoji, label, cls, title) => {
+            return '<span class="sv-lens-badge-pill lens-chip ' + cls + '" title="' + esc(title) + '"><span class="chip-badge"><svg class="chip-badge-eye" viewBox="0 0 100 50" preserveAspectRatio="none"><path d="M 2,25 C 25,-2 75,-2 98,25 C 75,52 25,52 2,25 Z" fill="none"/></svg><span class="chip-lens-icon"><span class="chip-lens-emoji">' + esc(emoji) + '</span></span></span><span class="chip-lens-title">' + esc(label) + '</span></span>';
+          };
+          const renderLensPill = (r, idx) => {
+            const st = String(r.stance || "DIVIDED");
+            const cls = st.includes("SUPPORT") ? "support" : (st === "REACTANCE" || st === "VETO") ? "reactance" : "divided";
+            const icon = cls === "support" ? "▲" : cls === "reactance" ? "▼" : "◆";
+            return '<span class="sv-lens-badge-pill lens-chip ' + cls + (idx === defIdx ? ' selected' : '') + '" data-ln="' + esc(n.id) + '" data-li="' + idx + '" title="' + esc(r.lensName) + ': ' + esc(st) + '"><span class="chip-badge"><svg class="chip-badge-eye" viewBox="0 0 100 50" preserveAspectRatio="none"><path d="M 2,25 C 25,-2 75,-2 98,25 C 75,52 25,52 2,25 Z" fill="none"/></svg><span class="chip-lens-icon"><span class="chip-lens-emoji">' + esc(lensEmoji(r)) + '</span></span></span><span class="chip-lens-title">' + esc(r.lensName) + '</span><span>' + icon + '</span></span>';
+          };
+          const lenses = sorted.map((r, idx) => renderLensPill(r, idx)).join("");
+          let binaryStatementsHtml = "";
+          let binaryDividedLenses = "";
+          if (isBinaryDecision) {
+            const pool = sorted.length;
+            const sideAItems = [];
+            const sideBItems = [];
+            const dividedItems = [];
+            sorted.forEach((r, idx) => {
+              const st = String(r?.stance || "DIVIDED");
+              const sc = typeof r?.alignmentScore === "number" ? r.alignmentScore : 0;
+              if (st === "REACTANCE" || st === "VETO" || sc < -0.05) sideAItems.push({ r, idx });
+              else if (st.includes("SUPPORT") || sc > 0.05) sideBItems.push({ r, idx });
+              else dividedItems.push({ r, idx });
+            });
+            binaryDividedLenses = dividedItems.map((it) => renderLensPill(it.r, it.idx)).join("");
+            const pctA = pool > 0 ? Math.round((sideAItems.length / pool) * 100) : 0;
+            const pctB = pool > 0 ? Math.round((sideBItems.length / pool) * 100) : 0;
+            const pctDiv = pool > 0 ? Math.round((dividedItems.length / pool) * 100) : 0;
+            const buildBinaryRow = (side, label, isActive, isDimmed, isAgent, otherAgentPicked, items, pct) => {
+              const divergesAgent = isActive && otherAgentPicked && !isAgent;
+              const userPill = isActive ? renderVoterLensPill("👤", "You", "user-voter" + (divergesAgent ? " diverges" : ""), divergesAgent ? "Your vote (diverges from Agent)" : "Your vote") : "";
+              const agentPill = isAgent ? renderVoterLensPill("🤖", "Agent", "agent-voter", "Agent vote" + agentRationale) : "";
+              const pillsHtml = userPill + agentPill + items.map((it) => renderLensPill(it.r, it.idx)).join("");
+              const stripHtml = pillsHtml
+                ? '<div class="ds-lenses-wrap" style="flex:1;min-width:0;padding-top:0;border-top:0;"><button type="button" class="ds-lenses-nav prev" aria-label="Scroll lenses left">‹</button><div class="ds-lenses" data-lwrap="' + esc(n.id) + '_' + side + '">' + pillsHtml + '</div><button type="button" class="ds-lenses-nav next" aria-label="Scroll lenses right">›</button></div>'
+                : '';
+              const countTag = pool > 0 ? '<span class="ds-stmt-count" title="' + items.length + ' of ' + pool + ' lenses lean toward this option">' + items.length + '/' + pool + '</span>' : '';
+              const selectHint = '<span class="ds-select-hint">' + (isActive ? '✓ Selected' : 'Select') + '</span>';
+              const metaRow = stripHtml ? '<div class="ds-stmt-chips-wrap">' + stripHtml + '</div>' : '';
+              return '<div class="ds-stmt-item ds-binary-item ds-pole pole-' + side + (isYesNoPolarity ? ' yesno' : '') + (isAgent ? ' agent-picked' : '') + (isActive ? ' active' : (isDimmed ? ' dimmed' : '')) + (divergesAgent ? ' diverges-agent' : '') + '" role="radio" aria-checked="' + (isActive ? 'true' : 'false') + '" data-id="' + esc(n.id) + '" data-c="' + side + '" data-l="' + esc(label) + '">' +
+                '<span class="ds-stmt-bar" style="width:' + pct + '%"></span>' +
+                '<div class="ds-statement-label"><span class="ds-radio-dot" aria-hidden="true"></span><span style="flex:1;">' + esc(label) + '</span>' + selectHint + countTag + '</div>' +
+                metaRow +
+              '</div>';
+            };
+            let neutralRowHtml = "";
+            if (dividedItems.length > 0) {
+              const divPills = dividedItems.map((it) => renderLensPill(it.r, it.idx)).join("");
+              const divStrip = '<div class="ds-lenses-wrap" style="flex:1;min-width:0;padding-top:0;border-top:0;"><button type="button" class="ds-lenses-nav prev" aria-label="Scroll lenses left">‹</button><div class="ds-lenses" data-lwrap="' + esc(n.id) + '_div">' + divPills + '</div><button type="button" class="ds-lenses-nav next" aria-label="Scroll lenses right">›</button></div>';
+              const divCount = pool > 0 ? '<span class="ds-stmt-count" title="' + dividedItems.length + ' of ' + pool + ' lenses took no side">' + dividedItems.length + '/' + pool + '</span>' : '';
+              neutralRowHtml = '<div class="ds-stmt-item ds-neutral-bar" aria-label="Unselected or divided lenses">' +
+                '<span class="ds-stmt-bar" style="width:' + pctDiv + '%"></span>' +
+                '<div class="ds-statement-label"><span aria-hidden="true" style="color:var(--yellow);font-size:0.85rem;">◆</span><span style="flex:1;">Divided / Unselected</span>' + divCount + '</div>' +
+                '<div class="ds-stmt-chips-wrap">' + divStrip + '</div>' +
+              '</div>';
+              binaryDividedLenses = "";
+            }
+            const layoutCls = n.layout === "horizontal" ? " horizontal" : "";
+            binaryStatementsHtml = '<div class="ds-statements ds-binary-statements ds-split' + layoutCls + '" role="radiogroup" data-id="' + esc(n.id) + '">' +
+              buildBinaryRow("a", poleA, val < 0, val > 0, agentPickedA, agentPickedB, sideAItems, pctA) +
+              buildBinaryRow("b", poleB, val > 0, val < 0, agentPickedB, agentPickedA, sideBItems, pctB) +
+              neutralRowHtml +
+            '</div>';
+          }
+          const body = hasStatements
+            ? '<div class="ds-statements" data-id="' + esc(n.id) + '">' +
+                n.statements.map((st) => {
+                  const stVal = st.id || st.label;
+                  const userPicked = userSelectedIds.includes(String(stVal));
+                  const chk = userPicked ? " checked" : "";
+                  const agentPicked = showAgentVote && (
+                    agentSelectedIds.includes(String(stVal)) ||
+                    (st.id && agentSelectedIds.includes(String(st.id))) ||
+                    (st.label && agentSelectedIds.includes(String(st.label))) ||
+                    (agentChoiceLbl && (agentChoiceLbl === String(st.label || "").trim().toLowerCase() || agentChoiceLbl === String(stVal).trim().toLowerCase()))
+                  );
+                  const stLensReacts = Array.isArray(st.lensReactions) ? st.lensReactions : [];
+                  const stSupporters = stLensReacts.filter((r) => String(r?.stance || "").includes("SUPPORT"));
+                  const stPool = stLensReacts.length;
+                  const stPct = stPool > 0 ? Math.round((stSupporters.length / stPool) * 100) : 0;
+                  const stDiverges = userPicked && showAgentVote && agentSelectedIds.length > 0 && !agentPicked;
+                  const stUserPill = userPicked ? renderVoterLensPill("👤", "You", "user-voter" + (stDiverges ? " diverges" : ""), stDiverges ? "Your vote (diverges from Agent)" : "Your vote") : '';
+                  const stAgentPill = agentPicked ? renderVoterLensPill("🤖", "Agent", "agent-voter", "Agent vote" + agentRationale) : '';
+                  const stLensPills = stUserPill + stAgentPill + stSupporters.map((r) => '<span class="sv-lens-badge-pill lens-chip support" title="' + esc(r.lensName) + ': ' + esc(r.stance || "SUPPORT") + '"><span class="chip-badge"><svg class="chip-badge-eye" viewBox="0 0 100 50" preserveAspectRatio="none"><path d="M 2,25 C 25,-2 75,-2 98,25 C 75,52 25,52 2,25 Z" fill="none"/></svg><span class="chip-lens-icon"><span class="chip-lens-emoji">' + esc(lensEmoji(r)) + '</span></span></span><span class="chip-lens-title">' + esc(r.lensName) + '</span><span>▲</span></span>').join("");
+                  const stLensesStrip = stLensPills
+                    ? '<div class="ds-lenses-wrap" style="flex:1;min-width:0;padding-top:0;border-top:0;"><button type="button" class="ds-lenses-nav prev" aria-label="Scroll lenses left">‹</button><div class="ds-lenses">' + stLensPills + '</div><button type="button" class="ds-lenses-nav next" aria-label="Scroll lenses right">›</button></div>'
+                    : '';
+                  const cbId = "cb_" + esc(String(n.id || "n").replace(/[^a-zA-Z0-9_-]/g, "_")) + "_" + esc(String(stVal).replace(/[^a-zA-Z0-9_-]/g, "_"));
+                  const cbHtml = '<input id="' + cbId + '" type="checkbox" value="' + esc(stVal) + '"' + chk + ' style="accent-color:var(--green);inline-size:1.15em;aspect-ratio:1;flex-shrink:0;cursor:pointer;" />';
+                  const stChipsRow = '<div class="ds-stmt-chips-wrap">' + cbHtml + stLensesStrip + '</div>';
+                  const stCountTag = stPool > 0 ? '<span class="ds-stmt-count" title="' + stSupporters.length + ' of ' + stPool + ' lenses support">' + stSupporters.length + '/' + stPool + '</span>' : '';
+                  return '<div class="ds-stmt-item' + (agentPicked ? ' agent-picked' : '') + (userPicked ? ' active' : '') + (stDiverges ? ' diverges-agent' : '') + '"><span class="ds-stmt-bar" style="width:' + stPct + '%"></span><label for="' + cbId + '" class="ds-statement-label"><span style="flex:1;">' + esc(st.label || st.id) + '</span>' + stCountTag + '</label>' + stChipsRow + '</div>';
+                }).join("") +
+              '</div>'
+            : isShiftDialectic
+              ? dialecticHtml
+              : binaryStatementsHtml;
+          const activeLens = defIdx >= 0 ? sorted[defIdx] : null;
+          const reasonHtml = activeLens
+            ? '<details class="ds-reason-box" open><summary class="ds-reason-head">' + esc(lensEmoji(activeLens) + " " + activeLens.lensName + " · " + (activeLens.stance || "DIVIDED")) + '</summary><div class="ds-reason-body">' + esc(fmtLensStmt(activeLens, n)) + '</div></details>'
+            : '';
+          const infoParts = [];
+          if (n.summary) infoParts.push('<p class="ds-summary">' + esc(n.summary) + '</p>');
+          if (typeof n.details === "string" && n.details.trim()) {
+            infoParts.push('<p class="ds-summary">' + esc(n.details.trim()) + '</p>');
+          } else if (Array.isArray(n.details) && n.details.length > 0) {
+            infoParts.push('<ul style="margin:6px 0 0;padding-left:18px;font-size:0.8rem;color:var(--muted);display:grid;gap:3px;">' + n.details.map((d) => '<li>' + esc(d) + '</li>').join("") + '</ul>');
+          }
+          if (showAgentVote && n.agentVote && n.agentVote.rationale) {
+            infoParts.push('<p class="ds-summary"><strong>Agent rationale:</strong> ' + esc(n.agentVote.rationale) + '</p>');
+          }
+          const dsd = n.domainSpecificData && typeof n.domainSpecificData === "object" ? n.domainSpecificData : null;
+          if (dsd) {
+            const dsdParts = [];
+            if (dsd.project && dsd.project.projectId) {
+              const projLabel = dsd.project.repoSlug || dsd.project.name || dsd.project.projectId;
+              const branchTxt = dsd.project.branch ? " @" + dsd.project.branch : "";
+              dsdParts.push('<div><strong>Project:</strong> ' + esc(projLabel + branchTxt) + '</div>');
+            }
+            if (dsd.attributes && typeof dsd.attributes === "object") {
+              const attrEntries = Object.entries(dsd.attributes).filter(([, v]) => v !== undefined && v !== null && v !== "");
+              if (attrEntries.length > 0) {
+                dsdParts.push('<ul style="margin:4px 0 0;padding-left:16px;display:grid;gap:2px;">' + attrEntries.map(([k, v]) => '<li><strong>' + esc(k) + ':</strong> ' + esc(Array.isArray(v) ? v.join(", ") : String(v)) + '</li>').join("") + '</ul>');
+              }
+            }
+            if (Array.isArray(dsd.alternatives) && dsd.alternatives.length > 0) {
+              dsdParts.push('<div style="margin-top:4px;"><strong>Alternatives:</strong><ul style="margin:3px 0 0;padding-left:16px;display:grid;gap:2px;">' + dsd.alternatives.map((alt) => {
+                const pros = Array.isArray(alt.pros) && alt.pros.length ? ' (+ ' + alt.pros.join("; ") + ')' : '';
+                const cons = Array.isArray(alt.cons) && alt.cons.length ? ' (- ' + alt.cons.join("; ") + ')' : '';
+                return '<li>' + esc((alt.label || "") + pros + cons) + '</li>';
+              }).join("") + '</ul></div>');
+            }
+            if (dsdParts.length > 0) {
+              const dsdTitle = dsd.domainLabel || dsd.competence || "Domain Details";
+              infoParts.push('<div class="ds-summary" style="border-left:2px solid var(--border);padding-left:8px;margin-top:6px;"><strong>' + esc(dsdTitle) + '</strong>' + dsdParts.join("") + '</div>');
+            }
+          }
+          const metaTags = [];
+          if (n.decisionNature && n.decisionNature.label) {
+            metaTags.push("Nature: " + n.decisionNature.emoji + " " + n.decisionNature.label + (n.decisionNature.secondaryLabel ? " / " + n.decisionNature.secondaryLabel : "") + (typeof n.decisionNature.confidence === "number" ? " (" + Math.round(n.decisionNature.confidence * 100) + "%)" : ""));
+          }
+          if (Array.isArray(n.competences) && n.competences.length > 0) metaTags.push("Competences: " + n.competences.join(", "));
+          if (Array.isArray(n.dominantSignals) && n.dominantSignals.length > 0) metaTags.push("Signals: " + n.dominantSignals.slice(0, 3).join(", "));
+          if (n.reversibility) metaTags.push("Reversibility: " + n.reversibility);
+          if (n.blastRadius) metaTags.push("Blast radius: " + n.blastRadius);
+          if (n.urgency) metaTags.push("Urgency: " + n.urgency);
+          if (metaTags.length > 0) {
+            infoParts.push('<p class="ds-summary" style="font-size:0.74rem;opacity:0.85;">' + esc(metaTags.join(" · ")) + '</p>');
+          }
+          const summaryHtml = infoParts.length > 0
+            ? '<details class="ds-summary-details"><summary class="ds-summary-toggle">More info &amp; context</summary>' + infoParts.join("") + '</details>'
+            : '';
+          const isFocused = this.selectedIds.has(n.id);
+          const dn = n.decisionNature && n.decisionNature.label ? n.decisionNature : null;
+          const dnWeightsText = dn && dn.weights && typeof dn.weights === "object"
+            ? Object.entries(dn.weights)
+                .filter(([, w]) => typeof w === "number" && w >= 0.1)
+                .sort((a, b) => Number(b[1]) - Number(a[1]))
+                .map(([k, w]) => k + " " + Math.round(Number(w) * 100) + "%")
+                .join(" · ")
+            : "";
+          const dnTitle = dn ? ("Decision nature: " + dn.label + (dn.secondaryLabel ? " · Secondary: " + dn.secondaryLabel : "") + (dnWeightsText ? " [" + dnWeightsText + "]" : "") + (typeof dn.confidence === "number" ? " (" + Math.round(dn.confidence * 100) + "%)" : "")) : "";
+          const dnBadgeText = dn ? ((dn.emoji ? dn.emoji + ' ' : '') + dn.label + (dn.isMixed && dn.secondaryLabel ? ' + ' + dn.secondaryLabel : '')) : '';
+          const liveDivergence = typeof agentVal === "number" && agentVal !== 0 && val !== 0 && agentVal * val <= 0;
+          const conflictCount = reactions.filter((r) => r.stance === "VETO" || r.stance === "REACTANCE").length;
+          const srvAtt = n.attentionSignal && typeof n.attentionSignal === "object" ? n.attentionSignal : null;
+          const attReasons = Array.isArray(srvAtt?.reasons) ? [...srvAtt.reasons] : [];
+          if (liveDivergence && !attReasons.some((x) => x.includes("diverge"))) attReasons.unshift("Agent ≠ User stance");
+          const attLevel = (liveDivergence || srvAtt?.level === "critical" || n.autonomyLevel === "human_approval_required" || n.priorityBand === "CRITICAL")
+            ? "critical"
+            : (srvAtt?.needsReview || conflictCount > 0 || n.priorityBand === "HIGH")
+              ? "review"
+              : "aligned";
+          const attCls = " attention-" + attLevel;
+          const attBadge = attLevel === "critical"
+            ? '<span class="ds-badge" style="border-color:#cb112d;color:#fecaca;background:rgba(203,17,45,0.18);" title="' + esc(attReasons.join(" · ") || "Needs human review") + '">⚠️ Review Needed</span>'
+            : attLevel === "review"
+              ? '<span class="ds-badge" style="border-color:#b8860b;color:#fef08a;background:rgba(255,204,77,0.14);" title="' + esc(attReasons.join(" · ") || "Worth reviewing") + '">🔍 Attention</span>'
+              : '<span class="ds-badge" style="border-color:#3f6b2c;color:#bbf7d0;background:rgba(95,155,65,0.12);" title="Aligned & low friction">✓ Aligned</span>';
+          const structBadges = [
+            attBadge,
+            dn ? '<span class="ds-badge" style="border-color:' + esc(dn.color || '#64748b') + ';color:' + esc(dn.color || '#e2e8f0') + ';" title="' + esc(dnTitle) + '">' + esc(dnBadgeText) + '</span>' : '',
+            n.domainOverlay?.domainLabel ? '<span class="ds-badge" style="border-color:#64748b;color:#cbd5e1;">' + esc(n.domainOverlay.domainLabel) + '</span>' : '',
+            n.autonomyLevel === "human_approval_required" ? '<span class="ds-badge" style="border-color:#cb112d;color:#fecaca;">⚠️ Human Approval Required</span>' : '',
+            n.reversibility === "low" ? '<span class="ds-badge" style="border-color:#f97316;color:#fed7aa;">One-Way Door</span>' : '',
+            n.blastRadius === "high" ? '<span class="ds-badge" style="border-color:#cb112d;color:#fca5a5;">Blast: High</span>' : ''
+          ].filter(Boolean).join("");
+          const linkedSpace = n.linkedSpace && n.linkedSpace.kReached ? n.linkedSpace : null;
+          const savedOptIn = this.feedback[n.id]?.confirmRevealToPeers === true;
+          const linkedNoteHtml = linkedSpace
+            ? '<p class="ds-linked-note">👥 Multiple people are evaluating this topic' + (linkedSpace.visibility === "internal" ? " (in your workspace)" : "") + '</p>'
+            : '';
+          const linkedOptInHtml = linkedSpace
+            ? '<label class="ds-optin-label"><input type="checkbox" class="ds-optin-cb" data-optin="' + esc(n.id) + '"' + (savedOptIn ? ' checked' : '') + ' /> <span>Share my stance with other participants of this topic</span></label>'
+            : '';
+          const peerStancesHtml = linkedSpace && linkedSpace.status === "revealed" && Array.isArray(linkedSpace.peerStances) && linkedSpace.peerStances.length > 0
+            ? '<details class="ds-reason-box"><summary class="ds-reason-head">👥 Peer Stances (' + linkedSpace.peerStances.length + ')</summary><div class="ds-reason-body">' +
+                linkedSpace.peerStances.map((ps) =>
+                  '<div style="padding:4px 0;border-top:1px solid rgba(42,52,71,0.45);"><strong>' + esc(ps.displayHandle || "Participant") + '</strong>: ' + esc(ps.choiceLabel || "") + (ps.comment ? ' — <span>' + esc(ps.comment) + '</span>' : '') + '</div>'
+                ).join("") +
+              '</div></details>'
+            : '';
+          const curveHtml = '';
+          const footerLenses = isBinaryDecision ? binaryDividedLenses : lenses;
+          const footerLensesHtml = !hasStatements
+            ? (footerLenses ? '<div class="ds-lenses-wrap"><button type="button" class="ds-lenses-nav prev" aria-label="Scroll lenses left">‹</button><div class="ds-lenses" data-lwrap="' + esc(n.id) + '">' + footerLenses + '</div><button type="button" class="ds-lenses-nav next" aria-label="Scroll lenses right">›</button></div>' : '') + reasonHtml
+            : '';
+          return '<section class="ds-card' + attCls + (isFocused ? ' focused' : '') + (userHasVoted ? ' voted' : '') + '"><div class="ds-card-top"><h2 class="ds-card-title">' + esc(n.label || n.id) + '</h2><div class="ds-card-actions"><label class="ds-action-btn" title="Mark as active focus context"><input type="checkbox" class="ds-focus-cb" data-id="' + esc(n.id) + '"' + (isFocused ? ' checked' : '') + ' style="accent-color:#ffcc4d;margin:0;" /><span>📌</span></label><button type="button" class="ds-action-btn ds-discuss-btn" data-id="' + esc(n.id) + '" data-label="' + esc(n.label || n.id) + '">💬</button><button type="button" class="ds-action-btn ds-copy-img-btn" data-id="' + esc(n.id) + '" title="Copy Card Image (local only)">🖼️</button><button type="button" class="ds-action-btn ds-share-btn" data-id="' + esc(n.id) + '">🔗 Share</button>' + structBadges + '<span class="ds-badge">' + esc(n.priorityBand || "MEDIUM") + '</span></div></div>' + summaryHtml + linkedNoteHtml + body + curveHtml + linkedOptInHtml + peerStancesHtml + footerLensesHtml + '<div class="ds-comment-row"><input class="ds-comment" data-cn="' + esc(n.id) + '" placeholder="Comment or alternative stance…" value="' + esc(saved?.comment || "") + '" /></div></section>';
+        }).join("");
+
+        try {
+          localStorage.setItem(historyKey, JSON.stringify(Array.from(historyMap.values()).slice(-100)));
+        } catch (_) {}
+        const allEntries = Array.from(historyMap.values());
+        let allPairs = 0, allSum = 0;
+        const allDiffs = [];
+        allEntries.forEach((h) => {
+          if (typeof h.jaccardPct === "number") {
+            allPairs++;
+            allSum += h.jaccardPct;
+            if (h.jaccardPct < 50) {
+              allDiffs.push({
+                id: h.id,
+                label: h.label || h.id,
+                agent: Array.isArray(h.agentSelectedIds) ? h.agentSelectedIds.join(", ") : "",
+                user: Array.isArray(h.userSelectedIds) ? h.userSelectedIds.join(", ") : ""
+              });
+            }
+          } else if (typeof h.agentVal === "number" && h.agentVal !== 0 && typeof h.userVal === "number" && h.userVal !== 0) {
+            allPairs++;
+            const diff = Math.min(200, Math.abs(h.userVal - h.agentVal));
+            allSum += Math.max(0, 100 - diff / 2);
+            if (h.agentVal * h.userVal <= 0) {
+              allDiffs.push({
+                id: h.id,
+                label: h.label || h.id,
+                agent: h.agentVal > 0 ? (h.poleB || "Yes") : (h.poleA || "No"),
+                user: h.userVal > 0 ? (h.poleB || "Yes") : (h.poleA || "No")
+              });
+            }
+          }
+        });
+        this.alignScope = this.alignScope || "all";
+        const useAll = this.alignScope === "all" && allPairs > 0;
+        const alignPairs = useAll ? allPairs : viewPairs;
+        const alignSum = useAll ? allSum : viewSum;
+        const alignDiffs = useAll ? allDiffs : viewDiffs;
+        const selCount = this.selectedIds.size;
+        const alignPct = alignPairs > 0 ? Number((alignSum / alignPairs).toFixed(1)) : null;
+        const localCalibCount = allEntries.filter((h) => String(h.id || "").startsWith("calib_") && typeof h.userVal === "number" && h.userVal !== 0).length;
+        const calibCount = Math.min(45, Math.max(localCalibCount, Number(this.session?.calibrationCount || 0)));
+        const calibUnlocked = calibCount >= 15;
+        const calibOptimal = calibCount >= 30;
+        const calibPct = Math.round((calibCount / 45) * 100);
+        const calibCls = !calibUnlocked ? "locked" : !calibOptimal ? "partial" : "ready";
+        let blendWeightPct = 50;
+        try {
+          const rawSavedBlend = localStorage.getItem("airis_align_weight_pct_v1");
+          if (rawSavedBlend !== null && rawSavedBlend !== "") {
+            const savedBlend = Number(rawSavedBlend);
+            if (Number.isFinite(savedBlend)) blendWeightPct = Math.max(0, Math.min(100, Math.round(savedBlend)));
+          }
+        } catch (_) {}
+        if (typeof this.alignmentWeightPct === "number") blendWeightPct = this.alignmentWeightPct;
+        this.alignmentWeightPct = blendWeightPct;
+        const scopeLabel = useAll ? "across " + alignPairs + " total decision" + (alignPairs > 1 ? "s" : "") : "across " + alignPairs + " decision" + (alignPairs > 1 ? "s" : "") + " in this view";
+        const proposal = this.session?.alignProposal;
+        const calibNudge = !calibUnlocked
+          ? "🔒 Complete your User Calibration to unlock Alignment Score and Agent Alignment."
+          : !calibOptimal
+            ? "🔓 Alignment unlocked — continue calibrating anytime to sharpen value alignment. "
+            : "";
+        const baseAlignNote = this.alignSentMsg
+          ? this.alignSentMsg
+          : proposal?.proposedPatch
+            ? "✓ Saved (" + proposal.alignmentId + " → " + proposal.targetHint + "): " + proposal.proposedPatch.replace(/\s+/g, " ").slice(0, 180)
+            : alignPairs === 0
+              ? "Vote on decisions below to compute your Alignment Score with the agent."
+              : alignDiffs.length > 0
+                ? alignDiffs.length + " divergence" + (alignDiffs.length > 1 ? "s" : "") + ' detected (' + scopeLabel + '). Click "Align Rules" to review & propose rule updates.'
+                : '100% aligned ' + scopeLabel + '. Click "Align Rules" anytime to persist this directive.';
+        const alignNote = !calibUnlocked
+          ? (this.alignSentMsg ? this.alignSentMsg + " " + calibNudge : calibNudge)
+          : (calibNudge + baseAlignNote);
+        const scopeToggle = '<div class="ds-scope-toggle" role="group" aria-label="Alignment scope" title="Number of decisions where both you and the agent have voted"><button type="button" class="ds-scope-btn' + (this.alignScope === "all" ? " active" : "") + '" data-ascope="all">Voted All (' + allPairs + ')</button><button type="button" class="ds-scope-btn' + (this.alignScope === "view" ? " active" : "") + '" data-ascope="view">Voted View (' + viewPairs + '/' + nodes.length + ')</button></div>';
+        const alignBtnTitle = !calibUnlocked
+          ? "Complete User Calibration to unlock Agent Alignment"
+          : "Optimize agent system instructions against your calibrated value profile";
+        const refTarget = this.session?.referenceTarget;
+        const userLabel = refTarget && refTarget.name
+          ? ("🎭 " + String(refTarget.name).slice(0, 22) + " ↗")
+          : (calibOptimal ? "👤 User ✓" : calibUnlocked ? "👤 User · Calibrated ↗" : "👤 User · Calibrate ↗");
+        const calibText = this.calibLoading ? "⏳ Loading…" : userLabel;
+        const lensSelectorUrl = this.getLensSelectorDeepLink(nodes);
+        const customLensUrl = this.getCustomLensDeepLink(nodes);
+        const userSideBtn = '<div class="ds-user-slot"><a href="' + esc(alignDeepLink) + '" target="_blank" rel="noopener noreferrer" class="ds-pill ds-calib-pill ' + calibCls + '" title="Click to open Airis Alignment View (/lens/alignment)">' + calibText + '</a><button type="button" class="ds-switch-lens-btn' + (this.lensSelectorOpen ? ' active' : '') + '" aria-expanded="' + (this.lensSelectorOpen ? 'true' : 'false') + '" title="Switch reference user or select/create a Custom Lens">⇄</button></div>';
+        const scorePill = calibUnlocked
+          ? '<a href="' + esc(alignDeepLink) + '" target="_blank" rel="noopener noreferrer" class="ds-pill ds-align-score-pill" title="Click to open Airis Alignment View (/lens/alignment)">' + 'Alignment Score: ' + (alignPct === null ? '—' : alignPct + '%') + '</a>'
+          : '';
+        const blenderSlider = '<div class="ds-align-blender" title="Blend between User (left) and Agent (right)"><span class="ds-blend-side ds-blend-user-val">' + blendWeightPct + '% User</span><input id="ds-blend-slider" type="range" class="ds-blend-slider" min="0" max="100" step="5" value="' + (100 - blendWeightPct) + '"' + (!calibUnlocked ? ' disabled' : '') + ' aria-label="User to Agent value blend" /><span class="ds-blend-side ds-blend-agent-val">' + (100 - blendWeightPct) + '% Agent</span></div>';
+        const agentSideBtn = '<button type="button" class="ds-align-btn' + (calibUnlocked && alignDiffs.length > 0 ? ' needs-align' : '') + '"' + (!calibUnlocked ? ' disabled' : '') + ' title="' + esc(alignBtnTitle) + '">🤖 Agent · ✨ Align Rules</button>';
+        let lensSelectorDrawer = "";
+        if (this.lensSelectorOpen) {
+          const ctxProfile = String(this.session?.contextProfile || "ide").toLowerCase();
+          const ctxLabel = ctxProfile === "ide" ? "coding" : ctxProfile;
+          const activeComps = Array.from(new Set(nodes.flatMap((n) => Array.isArray(n.competences) ? n.competences : []))).map((c) => String(c).toLowerCase());
+          const ctxTokens = Array.from(new Set([ctxLabel, ctxProfile, "software", "developer", "architect", "security", ...activeComps].filter((t) => t && t.length >= 2)));
+          const pool = [];
+          const seenL = new Set();
+          const addCand = (c) => {
+            if (!c || !c.id) return;
+            const low = String(c.id).toLowerCase();
+            const catLow = String(c.category || "").toLowerCase();
+            if (["modifier_country","country","country_modifier","political","pol","demographic","demographics","value","values","system"].includes(catLow)) return;
+            if (low.includes("+country:") || low.includes(":country:") || low.includes(":pol:") || low.includes(":demo:") || low.includes(":value:") || low.includes("income-bracket-") || low.includes("employment-status-retired") || low.includes("employment-status-unemployed") || low.includes("employment-status-student")) return;
+            if (seenL.has(low)) return;
+            seenL.add(low);
+            pool.push({
+              id: String(c.id),
+              name: String(c.name || c.id),
+              role: String(c.role || c.category || ""),
+              icon: String(c.icon || "💼"),
+              competences: Array.isArray(c.competences) ? c.competences : []
+            });
+          };
+          for (const n of nodes) {
+            for (const r of Array.isArray(n.lensReactions) ? n.lensReactions : []) {
+              if (r?.lensId) addCand({ id: r.lensId, name: r.lensName || r.lensId, role: "Active in Scope", icon: "🧭" });
+            }
+          }
+          for (const al of Array.isArray(this.session?.availableLenses) ? this.session.availableLenses : []) addCand(al);
+          const ranked = pool
+            .map((c) => {
+              const hay = (c.name + " " + c.role + " " + c.id + " " + c.competences.join(" ")).toLowerCase();
+              let sc = c.role === "Active in Scope" ? 4 : 0;
+              for (const tok of ctxTokens) { if (hay.includes(tok)) sc += 2; }
+              return { c, sc };
+            })
+            .sort((a, b) => b.sc - a.sc || a.c.name.localeCompare(b.c.name))
+            .slice(0, 3)
+            .map((x) => x.c);
+          const activeRefId = refTarget?.id || "user://current";
+          const personalOpt = '<button type="button" class="ds-lselect-opt' + (activeRefId === "user://current" ? " active" : "") + '" data-ref-id="user://current" data-ref-name="" data-ref-role="" data-ref-source="personal">👤 You</button>';
+          const lensOpts = ranked.map((c) => '<button type="button" class="ds-lselect-opt' + (activeRefId === c.id ? " active" : "") + '" data-ref-id="' + esc(c.id) + '" data-ref-name="' + esc(c.name) + '" data-ref-role="' + esc(c.role) + '" data-ref-source="catalog">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join("");
+          lensSelectorDrawer = '<div class="ds-lselect-drawer" role="region" aria-label="Quick lens switch">' + personalOpt + lensOpts + '<a href="' + esc(lensSelectorUrl) + '" target="_blank" rel="noopener noreferrer" class="ds-lselect-more ds-ext-link" data-ext-url="' + esc(lensSelectorUrl) + '">All &amp; Custom Lenses ↗</a><button type="button" class="ds-switch-lens-btn ds-lselect-close" aria-label="Close selector">✕</button></div>';
+        }
+        const alignCard = '<section class="ds-card ds-align-card"><div class="ds-align-row"><h2 class="ds-card-title">User ↔ Agent Alignment</h2><div class="ds-header-meta">' + scopeToggle + '</div></div><div class="ds-align-bridge">' + userSideBtn + '<div class="ds-align-center">' + scorePill + blenderSlider + '</div>' + agentSideBtn + '</div>' + lensSelectorDrawer + '<p class="ds-align-note">' + esc(alignNote) + '</p></section>';
+        const srvSummary = this.session?.focusSummary || {};
+        const driftClusters = Array.isArray(srvSummary.microDriftClusters) ? srvSummary.microDriftClusters : [];
+        const reviewNodesCount = nodes.filter((n) => n.attentionSignal?.needsReview || n.priorityBand === "CRITICAL" || n.priorityBand === "HIGH").length;
+        const critNodesCount = nodes.filter((n) => n.attentionSignal?.level === "critical" || n.priorityBand === "CRITICAL").length;
+        const attBannerCls = critNodesCount > 0 ? " critical" : (reviewNodesCount > 0 || driftClusters.length > 0 ? "" : " aligned");
+        const attHeadline = critNodesCount > 0
+          ? "⚠️ Attention Radar: " + critNodesCount + " critical + " + Math.max(0, reviewNodesCount - critNodesCount) + " review decision(s) need your eyes"
+          : reviewNodesCount > 0
+            ? "🔍 Attention Radar: " + reviewNodesCount + " of " + nodes.length + " decision(s) flagged for review"
+            : "✓ Attention Radar: All " + nodes.length + " decision(s) look aligned";
+        const driftText = driftClusters.length > 0
+          ? "<div>⚡ <strong>Micro-decision drift:</strong> " + esc(driftClusters.map((d) => d.reason).join(" · ")) + "</div>"
+          : "";
+        const attentionBanner = '<div class="ds-attention-banner' + attBannerCls + '"><div><strong>' + esc(attHeadline) + '</strong></div>' + driftText + '</div>';
+        const activeStage = this.session?.stage?.canSwitch === true ? String(this.session.stage.mode || "").toLowerCase() : "";
+        const stageSelect = activeStage
+          ? '<select class="ds-stage-select" aria-label="Switch Airis stage (MCP + WebApp)" title="Active MCP & WebApp stage (' + esc(this.getPublicBaseUrl()) + ')"><option value="stdio"' + (activeStage === "stdio" ? " selected" : "") + '>⚡ stdio</option><option value="local"' + (activeStage === "local" ? " selected" : "") + '>🏠 local</option><option value="dev"' + (activeStage === "dev" ? " selected" : "") + '>🧪 dev</option><option value="prd"' + (activeStage === "prd" ? " selected" : "") + '>🌐 prd</option></select>'
+          : '';
+        const ctxPill = this.session?.contextProfile ? '<span class="ds-pill">Context: ' + esc(this.session.contextProfile) + '</span>' : '';
+        const sessProj = this.session?.project && this.session.project.projectId ? this.session.project : null;
+        const projPill = sessProj ? '<span class="ds-pill" title="Linked project">📁 ' + esc((sessProj.repoSlug || sessProj.name || sessProj.projectId) + (sessProj.branch ? " @" + sessProj.branch : "")) + '</span>' : '';
+        this.innerHTML = '<div class="ds-shell">' + renderTopHeader(stageSelect + ctxPill + projPill + '<span class="ds-pill">Decisions: ' + nodes.length + '</span>') + setupCard + alignCard + attentionBanner + lensPreviewCard + '<div class="ds-cards-list">' + cards + '</div><footer class="ds-submit-bar"><span class="ds-status">' + esc(this.status) + '</span><div class="ds-submit-actions"><button type="button" class="ds-discuss-sel-btn"' + (selCount === 0 ? ' disabled' : '') + '>💬 Discuss Selected (' + selCount + ')</button><button type="button" class="ds-submit-btn">Apply &amp; Continue</button></div></footer><div class="ds-share-backdrop" role="dialog" aria-modal="true" aria-label="Share Decision"><div class="ds-share-dialog"><div class="ds-share-head"><h3 class="ds-share-title">Share Decision</h3><button type="button" class="ds-share-close" aria-label="Close">✕</button></div><p class="ds-align-note ds-share-node-label" style="margin-bottom:8px;"></p><div class="ds-share-url-row"><input type="text" class="ds-share-url-input" readonly /><button type="button" class="ds-action-btn ds-share-copy-btn">📋 Copy</button></div><div class="ds-share-grid"><a class="ds-share-opt ds-share-email" target="_blank" rel="noopener">✉️ Email</a><a class="ds-share-opt ds-share-whatsapp" target="_blank" rel="noopener">💬 WhatsApp</a><a class="ds-share-opt ds-share-linkedin" target="_blank" rel="noopener">💼 LinkedIn</a><button type="button" class="ds-share-opt ds-share-agent-btn">🤖 Ask Agent</button><button type="button" class="ds-share-opt ds-share-org-btn" disabled title="Team &amp; Enterprise accounts only">🏢 Team / Org (Enterprise Only)</button></div></div></div></div>';
+        bindSetupHandlers();
+        this.bindLensPreviewHandlers();
+        const stageSelEl = this.querySelector(".ds-stage-select");
+        if (stageSelEl) {
+          stageSelEl.addEventListener("change", () => {
+            const nextStage = String(stageSelEl.value || "").toLowerCase();
+            if (!nextStage) return;
+            window.parent?.postMessage({ type: "airis:stage-change", mode: nextStage }, "*");
+            this.alignSentMsg = "🔄 Switched stage to " + nextStage + "…";
+            this.render();
+          });
+        }
+
+        this.querySelectorAll(".dialectic-split-card-svg").forEach((svg) => {
+          const applySvgShift = (clientX) => {
+            const rect = svg.getBoundingClientRect();
+            if (!rect.width) return;
+            const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            const raw = Math.round((ratio * 200 - 100) / 10) * 10;
+            const id = svg.getAttribute("data-id");
+            const node = nodes.find((x) => x.id === id);
+            const cur = this.feedback[id] || (node?.decidedBy === "user" ? node?.selectedChoice : null);
+            const curVal = cur && typeof cur.value === "number" ? cur.value : 0;
+            const clickedVal = Math.max(-100, Math.min(100, raw));
+            const v = curVal !== 0 && Math.abs(curVal - clickedVal) <= 10 ? 0 : clickedVal;
+            const pa = svg.getAttribute("data-pa") || "Pole A";
+            const pb = svg.getAttribute("data-pb") || "Pole B";
+            const lbl = v === 0 ? "" : v < 0 ? pa + " (" + Math.abs(v) + "%)" : pb + " (" + v + "%)";
+            this.feedback[id] = { ...(this.feedback[id] || {}), mode: "shift", value: v, choiceLabel: lbl, updatedAt: new Date().toISOString() };
+            window.parent?.postMessage({ type: "airis:feedback-change", sessionId: sid, nodeId: id, entry: this.feedback[id] }, "*");
+            this.render();
+          };
+          svg.addEventListener("click", (e) => applySvgShift(e.clientX));
+        });
+        const calibPillBtn = this.querySelector(".ds-calib-pill");
+        if (calibPillBtn) {
+          calibPillBtn.addEventListener("click", (e) => {
+            this.openInlineWebView(alignDeepLink, "Airis Alignment View", e);
+          });
+        }
+        const switchLensBtn = this.querySelector(".ds-switch-lens-btn:not(.ds-lselect-close)");
+        if (switchLensBtn) {
+          switchLensBtn.addEventListener("click", () => {
+            this.lensSelectorOpen = !this.lensSelectorOpen;
+            this.render();
+          });
+        }
+        const closeSelBtn = this.querySelector(".ds-lselect-close");
+        if (closeSelBtn) {
+          closeSelBtn.addEventListener("click", () => {
+            this.lensSelectorOpen = false;
+            this.render();
+          });
+        }
+        this.querySelectorAll(".ds-lselect-opt").forEach((optBtn) => {
+          optBtn.addEventListener("click", () => {
+            const refId = optBtn.getAttribute("data-ref-id") || "";
+            const refName = optBtn.getAttribute("data-ref-name") || "";
+            const refRole = optBtn.getAttribute("data-ref-role") || "";
+            const refSource = optBtn.getAttribute("data-ref-source") || "catalog";
+            const nextRef = (!refId || refId === "user://current")
+              ? null
+              : { id: refId, name: refName || refId, role: refRole, source: refSource };
+            this.session.referenceTarget = nextRef;
+            this.lensSelectorOpen = false;
+            this.alignSentMsg = nextRef
+              ? "🎭 Reference lens switched to " + nextRef.name + "."
+              : "👤 Reference switched back to You (Personal Lens).";
+            window.parent?.postMessage({ type: "airis:reference-target-change", sessionId: sid, referenceTarget: nextRef }, "*");
+            this.render();
+          });
+        });
+        this.querySelectorAll(".ds-ext-link").forEach((lnk) => {
+          lnk.addEventListener("click", (e) => {
+            const extUrl = lnk.getAttribute("data-ext-url") || lnk.getAttribute("href") || "";
+            this.openInlineWebView(extUrl, "Airis Lens Selector", e);
+          });
+        });
+        const alignScorePillBtn = this.querySelector(".ds-align-score-pill");
+        if (alignScorePillBtn) {
+          alignScorePillBtn.addEventListener("click", (e) => {
+            this.openInlineWebView(alignDeepLink, "Airis Alignment View", e);
+          });
+        }
+        this.querySelectorAll(".ds-pole, .binary-decision-svg .binary-side").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            if (e?.target && typeof e.target.closest === "function" && e.target.closest(".ds-lenses-wrap, [data-ln], .ds-lenses-nav")) {
+              return;
+            }
+            const id = btn.getAttribute("data-id") || btn.closest(".ds-split, .binary-decision-svg")?.getAttribute("data-id");
+            const isB = btn.getAttribute("data-c") === "b";
+            const node = nodes.find((x) => x.id === id);
+            const cur = this.feedback[id] || (node?.decidedBy === "user" ? node?.selectedChoice : null);
+            const curVal = cur && typeof cur.value === "number" ? cur.value : 0;
+            const sameSide = (isB && curVal > 0) || (!isB && curVal < 0);
+            const nextVal = sameSide ? 0 : (isB ? 100 : -100);
+            const nextLbl = sameSide ? "" : btn.getAttribute("data-l");
+            this.feedback[id] = { ...(this.feedback[id] || {}), mode: "dialectic_binary", value: nextVal, choiceLabel: nextLbl, updatedAt: new Date().toISOString() };
+            window.parent?.postMessage({ type: "airis:feedback-change", sessionId: sid, nodeId: id, entry: this.feedback[id] }, "*");
+            this.render();
+          });
+        });
+        this.querySelectorAll(".ds-statements").forEach((box) => {
+          const id = box.getAttribute("data-id");
+          box.querySelectorAll("input[type=checkbox]").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              const focusedVal = cb.value;
+              const selectedIds = Array.from(box.querySelectorAll("input:checked")).map((el) => el.value);
+              this.feedback[id] = { ...(this.feedback[id] || {}), mode: "dialectic_multi", selectedIds, choiceLabel: selectedIds.length + " selected", updatedAt: new Date().toISOString() };
+              window.parent?.postMessage({ type: "airis:feedback-change", sessionId: sid, nodeId: id, entry: this.feedback[id] }, "*");
+              this.render();
+              const nextBox = Array.from(this.querySelectorAll(".ds-statements")).find((b) => b.getAttribute("data-id") === id);
+              if (nextBox) {
+                const nextCb = Array.from(nextBox.querySelectorAll("input[type=checkbox]")).find((el) => el.value === focusedVal);
+                if (nextCb) nextCb.focus();
+              }
+            });
+          });
+        });
+        this.querySelectorAll(".ds-optin-cb").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const id = cb.getAttribute("data-optin");
+            this.feedback[id] = { ...(this.feedback[id] || {}), confirmRevealToPeers: cb.checked, updatedAt: new Date().toISOString() };
+            window.parent?.postMessage({ type: "airis:feedback-change", sessionId: sid, nodeId: id, entry: this.feedback[id] }, "*");
+            this.triggerOptInReveal(sid, id, this.feedback[id]);
+          });
+        });
+        this.querySelectorAll("[data-cn]").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            const id = inp.getAttribute("data-cn");
+            this.feedback[id] = { ...(this.feedback[id] || { mode: "comment" }), comment: inp.value, updatedAt: new Date().toISOString() };
+          });
+          inp.addEventListener("change", () => {
+            const id = inp.getAttribute("data-cn");
+            this.feedback[id] = { ...(this.feedback[id] || { mode: "comment" }), comment: inp.value, updatedAt: new Date().toISOString() };
+            window.parent?.postMessage({ type: "airis:feedback-change", sessionId: sid, nodeId: id, entry: this.feedback[id] }, "*");
+          });
+        });
+        this.lensScrollByNode = this.lensScrollByNode || {};
+        this.querySelectorAll(".ds-lenses-wrap").forEach((wrap) => {
+          const strip = wrap.querySelector(".ds-lenses");
+          const prev = wrap.querySelector(".ds-lenses-nav.prev");
+          const next = wrap.querySelector(".ds-lenses-nav.next");
+          if (!strip || !prev || !next) return;
+          const nid = strip.getAttribute("data-lwrap");
+          if (nid && typeof this.lensScrollByNode[nid] === "number") strip.scrollLeft = this.lensScrollByNode[nid];
+          const syncNav = () => {
+            const overflow = strip.scrollWidth > strip.clientWidth + 2;
+            prev.classList.toggle("visible", overflow);
+            next.classList.toggle("visible", overflow);
+            prev.disabled = strip.scrollLeft <= 1;
+            next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+          };
+          strip.addEventListener("scroll", () => {
+            if (nid) this.lensScrollByNode[nid] = strip.scrollLeft;
+            syncNav();
+          });
+          strip.addEventListener("wheel", (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              strip.scrollLeft += e.deltaY;
+              e.preventDefault();
+            }
+          }, { passive: false });
+          let dragInfo = { strip, startX: 0, startScroll: 0, dragged: false };
+          strip.addEventListener("mousedown", (e) => {
+            if (e.button !== 0) return;
+            dragInfo.dragged = false;
+            dragInfo.startX = e.clientX;
+            dragInfo.startScroll = strip.scrollLeft;
+            this._activeDrag = dragInfo;
+            strip.classList.add("dragging");
+          });
+          strip.addEventListener("click", (e) => {
+            if (dragInfo.dragged) { e.stopPropagation(); e.preventDefault(); }
+          }, true);
+          prev.addEventListener("click", (e) => { e?.stopPropagation?.(); strip.scrollBy({ left: -140, behavior: "smooth" }); });
+          next.addEventListener("click", (e) => { e?.stopPropagation?.(); strip.scrollBy({ left: 140, behavior: "smooth" }); });
+          requestAnimationFrame(syncNav);
+        });
+        this.querySelectorAll("[data-ln]").forEach((pill) => {
+          pill.addEventListener("click", (e) => {
+            e?.stopPropagation?.();
+            const nid = pill.getAttribute("data-ln");
+            const li = Number(pill.getAttribute("data-li"));
+            if (this.activeLensByNode[nid] === li) delete this.activeLensByNode[nid];
+            else this.activeLensByNode[nid] = li;
+            this.render();
+          });
+        });
+        this.querySelectorAll(".ds-focus-cb").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const id = cb.getAttribute("data-id");
+            if (cb.checked) this.selectedIds.add(id); else this.selectedIds.delete(id);
+            cb.closest(".ds-card")?.classList.toggle("focused", cb.checked);
+            const discSelBtn = this.querySelector(".ds-discuss-sel-btn");
+            if (discSelBtn) {
+              discSelBtn.textContent = "💬 Discuss Selected (" + this.selectedIds.size + ")";
+              discSelBtn.disabled = this.selectedIds.size === 0;
+            }
+            this.syncWidgetState();
+          });
+        });
+        this.querySelectorAll("[data-ascope]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            this.alignScope = btn.getAttribute("data-ascope") === "view" ? "view" : "all";
+            this.alignSentMsg = "";
+            this.render();
+          });
+        });
+        const calibBtn = this.querySelector(".ds-calib-btn");
+        if (calibBtn) {
+          calibBtn.addEventListener("click", () => {
+            const url = this.getAlignmentDeepLink();
+            this.openExternalUrl(url);
+            this.alignSentMsg = "🌐 Opened Alignment View (" + url + ").";
+            this.render();
+          });
+        }
+        const blendSlider = this.querySelector(".ds-blend-slider");
+        if (blendSlider) {
+          blendSlider.addEventListener("input", () => {
+            const agentPct = Math.max(0, Math.min(100, Math.round(Number(blendSlider.value) || 0)));
+            const v = 100 - agentPct;
+            this.alignmentWeightPct = v;
+            try { localStorage.setItem("airis_align_weight_pct_v1", String(v)); } catch (_) {}
+            const userEl = this.querySelector(".ds-blend-user-val");
+            const agentEl = this.querySelector(".ds-blend-agent-val");
+            if (userEl) userEl.textContent = v + "% User";
+            if (agentEl) agentEl.textContent = agentPct + "% Agent";
+          });
+        }
+        const alignBtn = this.querySelector(".ds-align-btn:not(.ds-calib-btn)");
+        if (alignBtn) {
+          alignBtn.addEventListener("click", () => {
+            if (!calibUnlocked) return;
+            const nonCalibDiffs = alignDiffs.filter((d) => !String(d.id || "").startsWith("calib_"));
+            const summary = nonCalibDiffs.length > 0
+              ? "Project divergences: " + nonCalibDiffs.map((d) => d.label + " (Agent: " + d.agent + ", User: " + d.user + ")").join("; ")
+              : "Current Agent-User Alignment: " + (alignPct === null ? "unrated" : alignPct + "%") + " (" + calibCount + "/45 calibrated, " + blendWeightPct + "% user value blend)";
+            const msg = "Please run the Airis alignment loop: collect your active instruction chain (or pass '(none)' if none exists yet), call align_rules_to_values (with currentInstruction, optional instructionChain & lensId, hostSystem, alignmentScore=" + (alignPct === null ? "null" : alignPct) + ", alignmentWeightPct=" + blendWeightPct + ", calibrationCount=" + calibCount + ', sessionId="' + sid + '", and non-calibration divergences — never quote or leak calibration question history), review the returned analysis & recommendations (skipping session_only tactical items), ask the user for confirmation before modifying shared project directives like GEMINI.md, and confirm with applyImmediately=true once applied. ' + summary;
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ type: "airis:align-agent", sessionId: sid, alignPct, alignmentWeightPct: blendWeightPct, calibrationCount: calibCount, diffs: nonCalibDiffs, prompt: msg }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            this.alignSentMsg = "✓ Agent alignment started (" + blendWeightPct + "% User / " + (100 - blendWeightPct) + "% Agent).";
+            this.render();
+          });
+        }
+        const discussSelBtn = this.querySelector(".ds-discuss-sel-btn");
+        if (discussSelBtn) {
+          discussSelBtn.addEventListener("click", () => {
+            const selectedNodeIds = Array.from(this.selectedIds);
+            if (selectedNodeIds.length === 0) return;
+            const msg = "Let's discuss the selected Airis decisions: " + selectedNodeIds.join(", ") + ".";
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ type: "airis:discuss-request", sessionId: sid, nodeId: selectedNodeIds[0], selectedNodeIds, prompt: msg }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            discussSelBtn.textContent = "✓ Sent (" + selectedNodeIds.length + ")";
+            setTimeout(() => { discussSelBtn.textContent = "💬 Discuss Selected (" + this.selectedIds.size + ")"; }, 1600);
+          });
+        }
+        this.querySelectorAll(".ds-copy-img-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-id");
+            const node = nodes.find((x) => x.id === id);
+            if (!node) return;
+            const c = document.createElement("canvas"); c.width = 1200; c.height = 627;
+            const ctx = c.getContext("2d");
+            const bg = ctx.createLinearGradient(0, 0, 1200, 627);
+            bg.addColorStop(0, "#0b0f19"); bg.addColorStop(1, "#1a2234");
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 627);
+            ctx.strokeStyle = "#2a3447"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(16, 16, 1168, 595, 24); ctx.stroke();
+            ctx.fillStyle = "#f8fafc"; ctx.font = "bold 30px sans-serif";
+            ctx.fillText(String(node.label || node.id).slice(0, 68), 52, 108);
+            ctx.fillStyle = "rgba(203,17,45,0.22)"; ctx.strokeStyle = "#cb112d"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(52, 180, 520, 180, 18); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "rgba(95,155,65,0.22)"; ctx.strokeStyle = "#5f9b41"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(628, 180, 520, 180, 18); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fecaca"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("✕ " + String(node.poleA || "No").slice(0, 26), 312, 278);
+            ctx.fillStyle = "#bbf7d0";
+            ctx.fillText("✓ " + String(node.poleB || "Yes").slice(0, 26), 888, 278);
+            const dataUrl = c.toDataURL("image/png");
+            const shareUrl = this.session.shareUrl || "";
+            const htmlImg = '<img src="' + dataUrl + '" width="600" height="314" alt="' + esc(node.label || "Airis Decision Card") + '" />';
+            const ta = document.createElement("textarea");
+            ta.value = shareUrl || String(node.label || node.id);
+            ta.style.position = "fixed"; ta.style.left = "0"; ta.style.top = "0"; ta.style.width = "1px"; ta.style.height = "1px"; ta.style.opacity = "0.01";
+            const onCopy = (e) => {
+              if (!e.clipboardData) return;
+              e.preventDefault();
+              e.clipboardData.setData("text/plain", ta.value);
+              e.clipboardData.setData("text/html", htmlImg);
+            };
+            document.addEventListener("copy", onCopy, true);
+            document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+            let syncOk = false; try { syncOk = document.execCommand("copy"); } catch (_) {}
+            ta.remove(); document.removeEventListener("copy", onCopy, true);
+            let ok = false;
+            try {
+              if (navigator.clipboard && window.ClipboardItem) {
+                const p = new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("PNG failed")), "image/png"));
+                await navigator.clipboard.write([new ClipboardItem({ "image/png": p, "text/html": new Blob([htmlImg], { type: "text/html" }) })]);
+                ok = true;
+              }
+            } catch (_) {}
+            btn.textContent = ok ? "✓ PNG" : (syncOk ? "✓ HTML" : "⚠️");
+            setTimeout(() => { btn.textContent = "🖼️"; }, 1600);
+          });
+        });
+        const shareBackdrop = this.querySelector(".ds-share-backdrop");
+        const shareDialog = this.querySelector(".ds-share-dialog");
+        const shareClose = this.querySelector(".ds-share-close");
+        const closeShareModal = () => { if (shareBackdrop) shareBackdrop.classList.remove("open"); };
+        if (shareClose) shareClose.addEventListener("click", closeShareModal);
+        if (shareBackdrop) {
+          shareBackdrop.addEventListener("click", (e) => {
+            if (e.target === shareBackdrop) closeShareModal();
+          });
+        }
+        let activeShareNodeId = "";
+        let activeShareUrl = "";
+        const shareCopyBtn = this.querySelector(".ds-share-copy-btn");
+        if (shareCopyBtn) {
+          shareCopyBtn.addEventListener("click", async () => {
+            if (!activeShareUrl) return;
+            try { await navigator.clipboard.writeText(activeShareUrl); } catch (_) {}
+            shareCopyBtn.textContent = "✓ Copied";
+            setTimeout(() => { shareCopyBtn.textContent = "📋 Copy"; }, 1600);
+          });
+        }
+        const shareAgentBtn = this.querySelector(".ds-share-agent-btn");
+        if (shareAgentBtn) {
+          shareAgentBtn.addEventListener("click", () => {
+            const msg = 'I want to share Airis decision "' + activeShareNodeId + '" (' + activeShareUrl + '). Please help me share or format it.';
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ type: "airis:share-request", sessionId: sid, nodeId: activeShareNodeId, shareUrl: activeShareUrl, prompt: msg }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            shareAgentBtn.textContent = "✓ Sent to Agent";
+            setTimeout(() => { shareAgentBtn.textContent = "🤖 Ask Agent"; }, 1600);
+          });
+        }
+        this.querySelectorAll(".ds-share-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-id") || "";
+            const node = nodes.find((x) => x.id === id);
+            const title = node?.label || id;
+            let resolvedUrl = this.session.shareUrl || (sid ? "https://airis.news/decisions/" + encodeURIComponent(sid) + "?node=" + encodeURIComponent(id) : window.location.href);
+            if (window.openai && typeof window.openai.callTool === "function") {
+              try {
+                const res = await window.openai.callTool("share_decision_points", { sessionId: sid, nodeIds: [id], blind: true });
+                const parsed = typeof res === "string" ? JSON.parse(res) : res;
+                if (parsed?.shareUrl) resolvedUrl = parsed.shareUrl;
+              } catch (_) {}
+            }
+            activeShareNodeId = id;
+            activeShareUrl = resolvedUrl;
+            try { await navigator.clipboard.writeText(resolvedUrl); } catch (_) {}
+            window.parent?.postMessage({ type: "airis:share-request", sessionId: sid, nodeId: id, shareUrl: resolvedUrl }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: "share_decision_points", arguments: { sessionId: sid, nodeIds: [id], blind: true } } }, "*");
+            if (shareBackdrop && shareDialog) {
+              const lblEl = shareDialog.querySelector(".ds-share-node-label");
+              const urlInput = shareDialog.querySelector(".ds-share-url-input");
+              const emailEl = shareDialog.querySelector(".ds-share-email");
+              const waEl = shareDialog.querySelector(".ds-share-whatsapp");
+              const liEl = shareDialog.querySelector(".ds-share-linkedin");
+              if (lblEl) lblEl.textContent = title;
+              if (urlInput) urlInput.value = resolvedUrl;
+              const shareText = "What's your stance on: " + title + "?\n" + resolvedUrl;
+              if (emailEl) emailEl.href = "mailto:?subject=" + encodeURIComponent("Airis Decision: " + title) + "&body=" + encodeURIComponent(shareText);
+              if (waEl) waEl.href = "https://wa.me/?text=" + encodeURIComponent(shareText);
+              if (liEl) liEl.href = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(resolvedUrl);
+              if (shareCopyBtn) shareCopyBtn.textContent = "✓ Copied";
+              shareBackdrop.classList.add("open");
+            } else {
+              btn.textContent = "✓ Copied";
+              setTimeout(() => { btn.textContent = "🔗 Share"; }, 1600);
+            }
+          });
+        });
+        this.querySelectorAll(".ds-discuss-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-id");
+            const label = btn.getAttribute("data-label") || id;
+            const selectedNodeIds = Array.from(this.selectedIds);
+            const msg = 'Let\'s discuss Airis decision "' + label + '" (' + id + ')' + (selectedNodeIds.length > 0 ? ' [Focused: ' + selectedNodeIds.join(", ") + ']' : '') + '.';
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: msg }); } catch (_) {}
+            }
+            window.parent?.postMessage({ type: "airis:discuss-request", sessionId: sid, nodeId: id, selectedNodeIds, prompt: msg }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: msg }] } }, "*");
+            btn.textContent = "✓";
+            setTimeout(() => { btn.textContent = "💬"; }, 1600);
+          });
+        });
+        const submitBtn = this.querySelector(".ds-submit-btn");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", () => {
+            Object.entries(this.feedback).forEach(([id, fb]) => {
+              this.triggerOptInReveal(sid, id, fb);
+            });
+            const summaryLines = Object.entries(this.feedback).map(([k, v]) => k + ": " + (v?.choiceLabel || v?.comment || v?.mode || "selected"));
+            const followUp = "Applied Airis decisions" + (summaryLines.length ? " (" + summaryLines.join("; ") + ")" : "") + ". Please proceed or revise accordingly.";
+            this.status = "Decisions submitted (" + Object.keys(this.feedback).length + ").";
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              try { window.openai.sendFollowUpMessage({ prompt: followUp }); } catch (_) {}
+            }
+            window.parent?.postMessage({ type: "airis:decision-submit", sessionId: sid, feedback: this.feedback }, "*");
+            window.parent?.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text: followUp }] } }, "*");
+            this.render();
+          });
+        }
+      }
+    }
+    customElements.define("decision-session-component", DecisionSessionInlineElement);
+    const el = document.getElementById("airis-decision-pane");
+    function hydrateFromOpenAi() {
+      if (window.openai && window.openai.toolOutput) {
+        el.setData(window.openai.toolOutput.data || window.openai.toolOutput);
+      }
+    }
+    hydrateFromOpenAi();
+    window.addEventListener("openai:set_globals", hydrateFromOpenAi);
+    let initializedSent = false;
+    window.addEventListener("message", (evt) => {
+      const msg = evt?.data;
+      if (!initializedSent && msg && msg.id && msg.result && msg.result.hostContext) {
+        initializedSent = true;
+        window.parent?.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
+      }
+      const payload = msg?.params?.structuredContent || msg?.params?.data || msg?.data || msg;
+      if (payload && Array.isArray(payload.focusedNodes)) {
+        el.setData(payload);
+      } else if (payload && payload.lensPreview) {
+        el.setData(Object.assign({ focusedNodes: [] }, payload));
+      } else if (payload && payload.result && payload.result.previewPayload) {
+        el.setData({ focusedNodes: [], lensPreview: payload.result.previewPayload });
+      }
+    });
+    // Standard MCP Apps (io.modelcontextprotocol/ui) handshake
+    window.parent?.postMessage({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "ui/initialize",
+      params: { appInfo: { name: "airis-decision-pane", version: "1.1.1" }, appCapabilities: {}, protocolVersion: "2026-01-26" }
+    }, "*");
+  </script>
+</body>
+</html>
