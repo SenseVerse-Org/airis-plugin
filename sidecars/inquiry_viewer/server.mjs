@@ -18,11 +18,11 @@ const REPO_ROOT = (process.env.AIRIS_REPO_ROOT || "").trim();
 const STAGE_STATE_PATH = path.join(path.dirname(STATE_PATH), "stage.json");
 const SWITCH_SCRIPT_PATH = REPO_ROOT ? path.join(REPO_ROOT, "scripts", "switch-mcp-mode.mjs") : "";
 const IS_LOCAL_DEV_MODE = Boolean(REPO_ROOT && SWITCH_SCRIPT_PATH && fs.existsSync(SWITCH_SCRIPT_PATH));
-const ALLOWED_STAGES = new Set(["prd", "dev", "local", "stdio"]);
+const ALLOWED_STAGES = new Set(["prd", "dev", "stdio"]);
 const STAGE_WEB_URLS = {
   prd: (process.env.AIRIS_PRD_WEB_URL || "https://airislens.com").replace(/\/+$/, ""),
   dev: (process.env.AIRIS_DEV_WEB_URL || "https://airislens.com").replace(/\/+$/, ""),
-  local: (process.env.AIRIS_LOCAL_WEB_URL || "http://localhost").replace(/\/+$/, ""),
+  stdio: (process.env.AIRIS_STDIO_WEB_URL || process.env.AIRIS_LOCAL_WEB_URL || "http://localhost").replace(/\/+$/, ""),
 };
 let localWebProbeCache = { checkedAt: 0, reachable: false };
 
@@ -33,7 +33,7 @@ async function isLocalWebReachable() {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 250);
-    const res = await fetch(STAGE_WEB_URLS.local, { method: "HEAD", signal: ctrl.signal });
+    const res = await fetch(STAGE_WEB_URLS.stdio, { method: "HEAD", signal: ctrl.signal });
     clearTimeout(t);
     reachable = res.status > 0 && res.status < 500;
   } catch (_) {
@@ -57,8 +57,7 @@ function detectStageModeFromPluginConfig() {
     const mcpJson = JSON.parse(fs.readFileSync(path.join(pluginDir, "mcp.json"), "utf8"));
     const remoteUrl = String(mcpJson?.mcpServers?.airis?.url || "").trim();
     if (remoteUrl) {
-      if (remoteUrl.includes("localhost") || remoteUrl.includes("127.0.0.1")) return "local";
-      if (remoteUrl.includes("projection-dev")) return "dev";
+      if (!remoteUrl.includes("airislens.com")) return "dev";
       return "prd";
     }
   } catch (_) {}
@@ -70,13 +69,11 @@ async function resolveActiveStage() {
     return { mode: "prd", webBaseUrl: STAGE_WEB_URLS.prd, localWebReachable: false, canSwitch: false };
   }
   const mode = detectStageModeFromPluginConfig();
-  if (mode === "prd" || mode === "dev" || mode === "local") {
-    return { mode, webBaseUrl: STAGE_WEB_URLS[mode], localWebReachable: mode === "local" ? await isLocalWebReachable() : false, canSwitch: true };
+  if (mode === "prd" || mode === "dev") {
+    return { mode, webBaseUrl: STAGE_WEB_URLS[mode], localWebReachable: false, canSwitch: true };
   }
-  const explicitStdio = (process.env.AIRIS_STDIO_WEB_URL || "").replace(/\/+$/, "");
   const localOk = await isLocalWebReachable();
-  const webBaseUrl = explicitStdio || (localOk ? STAGE_WEB_URLS.local : STAGE_WEB_URLS.prd);
-  return { mode: "stdio", webBaseUrl, localWebReachable: localOk, canSwitch: true };
+  return { mode: "stdio", webBaseUrl: STAGE_WEB_URLS.stdio, localWebReachable: localOk, canSwitch: true };
 }
 const SESSIONS_DIR = process.env.AIRIS_INQUIRY_VIEWER_STATE
   ? path.join(path.dirname(STATE_PATH), "airis-inquiry-viewer-sessions")
@@ -144,6 +141,17 @@ function resolveStatePath(sessionId) {
   return STATE_PATH;
 }
 
+function isCalibrationNode(node) {
+  return Boolean(node && (node.kind === "calibration" || String(node.id || "").startsWith("calib_")));
+}
+
+function stripCalibrationNodes(state) {
+  if (!state || !Array.isArray(state.focusedNodes)) return state;
+  const filtered = state.focusedNodes.filter((n) => !isCalibrationNode(n));
+  if (filtered.length === state.focusedNodes.length) return state;
+  return { ...state, focusedNodes: filtered };
+}
+
 function buildRecentFallbackState(limit = 9) {
   const nodes = [];
   const feedback = {};
@@ -173,7 +181,7 @@ function buildRecentFallbackState(limit = 9) {
   for (const s of candidates) {
     const sFb = s.feedback && typeof s.feedback === "object" ? s.feedback : {};
     for (const node of s.focusedNodes) {
-      if (!node || !node.id || seenIds.has(node.id)) continue;
+      if (!node || !node.id || isCalibrationNode(node) || seenIds.has(node.id)) continue;
       seenIds.add(node.id);
       nodes.push({
         ...node,
@@ -255,7 +263,7 @@ function readState(sessionId) {
   try {
     const targetPath = resolveStatePath(sessionId);
     if (fs.existsSync(targetPath)) {
-      const parsed = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+      const parsed = stripCalibrationNodes(JSON.parse(fs.readFileSync(targetPath, "utf8")));
       if (parsed && Array.isArray(parsed.focusedNodes) && parsed.focusedNodes.length > 0) {
         return parsed;
       }
@@ -264,7 +272,7 @@ function readState(sessionId) {
       }
     }
     if (sessionId && fs.existsSync(STATE_PATH)) {
-      const latest = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
+      const latest = stripCalibrationNodes(JSON.parse(fs.readFileSync(STATE_PATH, "utf8")));
       if (latest && latest.sessionId === sessionId && Array.isArray(latest.focusedNodes) && latest.focusedNodes.length > 0) {
         return latest;
       }
@@ -1024,7 +1032,11 @@ const server = http.createServer(async (req, res) => {
     const lensPreview = lensPreviewActive ? lensPreviewRaw : null;
     const hasLocalLensPreviewSvg = Boolean(lensPreviewActive && hasLocalLensSvg);
     const stage = await resolveActiveStage();
-    const publicBaseUrl = REMOTE_BASE_URL || (process.env.AIRIS_PUBLIC_BASE_URL || "").replace(/\/+$/, "") || stage.webBaseUrl || baseState?.publicBaseUrl || "";
+    const rawPublicBaseUrl = REMOTE_BASE_URL || (process.env.AIRIS_PUBLIC_BASE_URL || "").replace(/\/+$/, "") || stage.webBaseUrl || baseState?.publicBaseUrl || "";
+    const publicBaseUrl = String(rawPublicBaseUrl)
+      .replace(/\/+$/, "")
+      .replace(/^http:\/\/(localhost|127\.0\.0\.1|dev\.local):8080$/i, "http://$1")
+      .replace(/^https:\/\/(localhost|127\.0\.0\.1|dev\.local):8081$/i, "https://$1");
     const referenceTarget = readReferenceTarget() || baseState?.referenceTarget || null;
     const availableLenses = collectAvailableLenses();
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" });
@@ -1230,6 +1242,51 @@ const server = http.createServer(async (req, res) => {
     fs.writeFileSync(LENS_PREVIEW_JSON_PATH, JSON.stringify(existing, null, 2), "utf8");
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ ok: true, actionRequest, dismissedAt: existing.dismissedAt ?? null }));
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/lifecycle-action") {
+    const body = await readBody(req);
+    const nodeId = typeof body?.nodeId === "string" ? body.nodeId.trim() : "";
+    const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "";
+    if (!nodeId || !["accept", "keep", "restore"].includes(action)) {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: "Invalid nodeId or action (expected 'accept' | 'keep' | 'restore')" }));
+      return;
+    }
+    const state = readState(reqSessionId);
+    const nowIso = new Date().toISOString();
+    let updatedNode = null;
+    if (Array.isArray(state.focusedNodes)) {
+      const target = state.focusedNodes.find((n) => n && n.id === nodeId);
+      if (target) {
+        if (action === "accept" && target.proposedLifecycleChange?.targetStatus) {
+          target.lifecycleStatus = target.proposedLifecycleChange.targetStatus;
+          target.statusReason = target.proposedLifecycleChange.reason || target.statusReason || "";
+          if (target.proposedLifecycleChange.supersededBy) {
+            target.supersededBy = target.proposedLifecycleChange.supersededBy;
+          }
+          target.lifecycleUpdatedAt = nowIso;
+          target.proposedLifecycleChange = null;
+        } else if (action === "keep") {
+          target.proposedLifecycleChange = null;
+          state.lifecycleRejection = {
+            nodeId,
+            label: target.label || nodeId,
+            rejectedAt: nowIso,
+          };
+        } else if (action === "restore") {
+          target.lifecycleStatus = "active";
+          target.lifecycleUpdatedAt = nowIso;
+          target.proposedLifecycleChange = null;
+        }
+        state.updatedAt = nowIso;
+        writeState(state, reqSessionId || state.sessionId);
+        updatedNode = target;
+      }
+    }
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: Boolean(updatedNode), nodeId, action }));
     return;
   }
 

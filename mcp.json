@@ -3,23 +3,7 @@
   "mcpServers": {
     "airis": {
       "type": "streamable-http",
-      "url": "https://airislens.com/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "client": {
-              "mode": "dcr"
-            },
-            "defaultScopes": [
-              "openid",
-              "mcp:tools",
-              "mcp:resources",
-              "mcp:prompts"
-            ]
-          }
-        }
-      }
+      "url": "https://airislens.com/mcp"
     }
   }
 }

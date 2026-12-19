@@ -11,10 +11,10 @@ Extract and visualize interactive **Decision Points** in any conversation with t
 
 - **Antigravity:**
   ```bash
-  agy plugin install https://github.com/SenseVerse-Git/airis-plugin
+  agy plugin install https://github.com/SenseVerse-Org/airis-plugin
   ```
 - **Claude Code:**
   ```bash
-  claude plugin marketplace add https://github.com/SenseVerse-Git/airis-plugin
+  claude plugin marketplace add https://github.com/SenseVerse-Org/airis-plugin
   ```
 - **Cursor / Windsurf / Gemini CLI:** Add `https://airislens.com/mcp` in your `mcp.json` (see `mcp_config.json`).

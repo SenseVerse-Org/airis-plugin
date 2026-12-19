@@ -9,7 +9,7 @@ description: >-
 
 # Airis Model Context Protocol (MCP) Skill
 
-The `airis-mcp` skill connects autonomous agents (Antigravity, Claude Desktop, Cursor, Gemini) to the Airis engine. It enables stakeholder perspective simulation, target audience resonance evaluations, custom lens decomposition, and subscription-based lens following.
+The `airis-mcp` skill connects AI agents and assistants (**Antigravity, Gemini, ChatGPT, Codex, Claude Web, Claude Code, Cursor**) to the Airis **Human-on-the-Loop (HOTL)** decision & alignment engine. Instead of interrupting on every step, routine actions stay autonomous while high-tension trade-offs and silent micro-decision drift surface for 1-click human review across **IDE & coding agents** (`group:ide-archetypes`), **Business PRDs & launch PR** (`group:org-archetypes`), and **Media, Influencer & public PR** (`group:audience-archetypes`).
 
 ---
 
@@ -22,7 +22,7 @@ Activate this skill when:
 - **Creating Custom Lenses from Profiles/Specs:** The user provides an ICP (Ideal Customer Profile), job specification, or interview notes and wants to extract an 8-dimensional psychometric decision-maker lens (`decompose_and_validate_custom_lens` and `create_stakeholder_lens`).
 - **Following Curated or Private Lenses:** The user wants to subscribe to an external or proprietary lens using a 128-bit share token (`follow_stakeholder_lens`).
 - **Managing Followed Lenses:** The user wants to view their active lens subscriptions, track daily credit charges, or inspect redacted public metadata of followed lenses (`list_followed_lenses`).
-- **Proactive Decision & Micro-Decision Audit (`decide_or_prioritize` → `get_decision_votes`):** ALWAYS call `decide_or_prioritize` whenever your response gives an architecture, setup, cost, or strategy recommendation among alternatives (even if the user only asked *"what are the costs / what do you recommend?"*), surfaces trade-offs, *already decided* choices, *or* autonomous micro-decisions (`decidedBy: "agent_autonomous"` — defaults, validation, logging, UX tweaks, naming) so Airis audits cumulative micro-decision drift. Classify every node with `decisionNature` (pure) or `decisionNatureWeights` (mixed vector, e.g. `{ technical: 0.7, normative: 0.3 }`), `voteMode: "binary"` for Yes/No or Pole A/B choices, `statements[]` for multi-statement dialectics, plus `decidedBy: "user" | "agent_autonomous" | "pending"`, `selectedChoice`, and `agentVote` so Airis highlights lens conflicts and review priorities. When waiting for user confirmation, call `get_decision_votes({ sessionId })` to resume automatically once the user clicks **Apply & Continue**.
+- **Human-on-the-Loop Decision & Micro-Decision Audit (`decide_or_prioritize` → `get_decision_votes`):** ALWAYS call `decide_or_prioritize` whenever your response gives an architecture, setup, cost, or strategy recommendation among alternatives (even if the user only asked *"what are the costs / what do you recommend?"*), surfaces trade-offs, *already decided* choices, *or* autonomous micro-decisions (`decidedBy: "agent_autonomous"` — defaults, validation, logging, UX tweaks, naming) so routine work runs autonomously while Airis catches silent cumulative drift before stakeholders push back. Pass the matching context (`contextProfile`: `"ide" | "business" | "private"`) or archetype group (`group:ide-archetypes`, `group:org-archetypes`, `group:audience-archetypes`), classify every node with `decisionNature` (pure) or `decisionNatureWeights` (mixed vector, e.g. `{ technical: 0.7, normative: 0.3 }`), `voteMode: "binary"` for Yes/No or Pole A/B choices, `statements[]` for multi-statement dialectics, plus `decidedBy: "user" | "agent_autonomous" | "pending"`, `selectedChoice`, and `agentVote`. When waiting for user confirmation, call `get_decision_votes({ sessionId })` to resume automatically once the user clicks **Apply & Continue**.
 - **Self-Delivery & Agent Onboarding:** An agent needs to autonomously inspect or refresh its tool instructions, guidelines, and schemas (`get_agent_skill` or MCP resource `airis://skills/airis-mcp`).
 
 ---
@@ -271,3 +271,18 @@ See [`references/best-practices.md`](./references/best-practices.md) for full ex
 - [Best Practices & Multi-Lens Iteration Guide](./references/best-practices.md)
 - [Credit Budgets & Cost Guard Guide](./references/cost-and-credit-guide.md)
 - [Anti-Patterns & Common Traps](./references/anti-patterns.md)
+
+---
+
+## 6. HOTL Quizzes, Mixed-Feed & Symmetric APIs (`hotl-quiz`)
+
+Airis separates **Decisions (`STANCE`)** from **Quizzes (`GUESS`: `factual`, `prediction`, `empathy`)** — quiz guesses never mutate the rater's 18D value profile. Full cadence (`.airis/lenses.json` → `quizCadence`), sealed-key code quiz flow, and unclaimed-lens `proxyPosteriorShift` rules live in [`hotl-quiz`](../hotl-quiz/SKILL.md) (`airis://skills/hotl-quiz`).
+
+These 6 parallel MCP tools expose symmetric `/api[/mcp]/{decisions|quizzes|feed}` REST routes:
+
+1. **`create_quiz`** (`POST /api[/mcp]/quizzes`): Builds a quiz from commit/diff context and optional lens URNs; seals `correctOptionId` server-side and returns redacted questions + `/quiz/:quizSessionId`.
+2. **`submit_quiz_answer`** (`POST /api[/mcp]/quizzes/:quizSessionId/answer`): Submits a `GUESS` answer (`actorType: "agent"` using full code knowledge; zero 18D profile mutation).
+3. **`get_quiz_results`** (`GET /api[/mcp]/quizzes/:quizSessionId/results`): Reveals `correctOptionId`, **Understanding / Empathy / Foresight** scores, and 2×2 diagnosis (`SHARED_UNDERSTANDING`, `AI_DRIFT_DETECTED`, `HUMAN_BLINDSPOT`, `CRITICAL_REVIEW_RISK`).
+4. **`list_decisions`** (`GET /api[/mcp]/decisions`): Lists active `STANCE` decision sessions/items.
+5. **`submit_decision_vote`** (`POST /api[/mcp]/decisions/:sessionId/vote`): Records a `STANCE` vote (drives **Alignment**).
+6. **`get_feed`** (`GET /api[/mcp]/feed`): Returns the Mixed Feed (**News**, **Parliament**, **Project** decisions & quizzes) and 4-Pillar Scorecard (`Alignment`, `Understanding`, `Empathy`, `Foresight`).

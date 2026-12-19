@@ -1,15 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "airis",
-  "displayName": "Airis Autonomous Intelligence, Resonance Radar & Empirical Research Onboarding",
-  "version": "1.1.2",
+  "displayName": "Airis Human-on-the-Loop Decision Radar & Stakeholder Lenses",
+  "version": "1.1.3",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
-    "Evaluate this plan with Airis stakeholder lenses and highlight key decision points.",
-    "Run an audience resonance check on this draft email.",
-    "List my followed Airis lenses."
+    "Surface key decisions and guardrail trade-offs in this plan for my review with Airis.",
+    "Stress-test this PRD or launch draft against Business, Buyer, and Brand Trust lenses.",
+    "Check this post or PR copy against Media, Influencer, and followed stakeholder lenses."
   ],
-  "description": "Extract and visualize interactive Decision Points in any conversation with trade-offs or choices — providing a fast graphical voting UI (Sidecar, MCP Apps, and web fallback), multi-stakeholder lens perspectives, and resonance checks.",
+  "description": "Stay on the loop across AI coding agents, organization PRDs, and public communications — log trade-offs and micro-decision drift, stress-test drafts against calibrated stakeholder lenses, and approve or override choices via interactive Decision Panes.",
   "author": {
     "name": "SenseVerse UG",
     "email": "info@airislens.com",
@@ -20,10 +20,12 @@
   "license": "MIT",
   "keywords": [
     "airis",
+    "human-on-the-loop",
+    "decision-radar",
+    "micro-decision-drift",
     "decision-points",
     "stakeholder-lenses",
     "alignment",
-    "resonance",
     "mcp"
   ],
   "extensions": {
@@ -31,23 +33,23 @@
       "onboardingSkill": "./skills/airis-mcp/SKILL.md",
       "interface": {
         "displayName": "AIRIS",
-        "shortDescription": "Lenses, decisions & resonance",
-        "longDescription": "Extract and visualize interactive Decision Points in any conversation with trade-offs or choices, evaluate copy and plans through 18D stakeholder lenses, and run audience resonance checks via MCP.",
+        "shortDescription": "HOTL decision radar & lenses",
+        "longDescription": "Stay on the loop across AI agents, your organization, and your audience — catch micro-decision drift, evaluate plans and PR drafts through calibrated stakeholder lenses, and approve or override choices in an interactive Decision Pane via MCP.",
         "developerName": "SenseVerse UG",
         "category": "Productivity",
         "capabilities": [
-          "Decision points",
+          "Human-on-the-Loop decisions",
           "Stakeholder lenses",
-          "Resonance check"
+          "Drift & alignment radar"
         ],
         "websiteURL": "https://airislens.com",
         "supportURL": "https://airislens.com/legal/imprint.en.html",
         "privacyPolicyURL": "https://airislens.com/legal/privacy.en.html",
         "termsOfServiceURL": "https://airislens.com/legal/tos.en.html",
         "defaultPrompt": [
-          "Evaluate this plan with Airis stakeholder lenses and highlight key decision points.",
-          "Run an audience resonance check on this draft email.",
-          "List my followed Airis lenses."
+          "Surface key decisions and guardrail trade-offs in this plan for my review with Airis.",
+          "Stress-test this PRD or launch draft against Business, Buyer, and Brand Trust lenses.",
+          "Check this post or PR copy against Media, Influencer, and followed stakeholder lenses."
         ],
         "brandColor": "#4F46E5",
         "logo": "./assets/logo.svg",

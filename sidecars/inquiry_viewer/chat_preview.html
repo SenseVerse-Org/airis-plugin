@@ -272,6 +272,13 @@
           targetScopeId: msg.targetScopeId || "",
         });
         await refreshState();
+      } else if (msg.type === "airis:lifecycle-action" && msg.nodeId && msg.action) {
+        await postJson("/api/lifecycle-action", {
+          sessionId: sid,
+          nodeId: msg.nodeId,
+          action: msg.action,
+        });
+        await refreshState();
       } else if (msg.type === "airis:stage-change" && msg.mode) {
         await postJson("/api/stage", { mode: msg.mode });
         await refreshState();

@@ -24,7 +24,7 @@ This skill allows the agent to evaluate communication and messaging drafts again
    - Save the SVG card returned in `svgVisualPillUrlOrMarkup` as an artifact or write it to `<appDataDir>/brain/<conversation-id>/audience_radar.svg`.
    - Embed the SVG directly in the chat response using standard image markdown:
      ```markdown
-     ![Audience Resonance Radar](file:///home/vscode/.gemini/antigravity/brain/<conversation-id>/audience_radar.svg)
+     ![Audience Resonance Radar](file:///<artifact-dir>/audience_radar.svg)
      ```
 
 3. **Provide Canonical Canvas Deeplink:**
